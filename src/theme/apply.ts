@@ -42,6 +42,8 @@ export function applyTheme(name: ThemeName): void {
   for (const [variable, pick] of Object.entries(VARIABLES)) {
     root.style.setProperty(variable, pick(tokens))
   }
+  // Drop the anti-flash colour set inline by index.html: base.css paints var(--kd-bg) from here on.
+  root.style.removeProperty('background')
   root.dataset.theme = name
   root.dataset.base = tokens.base
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tokens.bg)

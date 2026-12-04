@@ -10,8 +10,18 @@ body {
   padding: 0;
 }
 
-body {
+/* <html> alone owns the page background: a background on <body> would paint over the
+   z-index: -1 pattern below. */
+html {
   background: var(--kd-bg);
+  color-scheme: light;
+}
+
+html[data-base='dark'] {
+  color-scheme: dark;
+}
+
+body {
   color: var(--kd-text);
   font-family: var(--kd-font-body);
 }

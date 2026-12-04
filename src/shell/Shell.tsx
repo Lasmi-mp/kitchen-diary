@@ -8,7 +8,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   useLang()
   return (
     <div className="kd-shell">
-      <nav className="kd-nav">
+      <nav className="kd-nav" aria-label={t('nav.label')}>
         <p className="kd-brand">{t('app.name')}</p>
         <a className="kd-new" href={routeToHash({ name: 'new' })}>
           <span className="kd-new-plus" aria-hidden="true">+</span>

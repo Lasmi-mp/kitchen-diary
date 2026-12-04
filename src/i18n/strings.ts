@@ -4,6 +4,7 @@ export const STRINGS = {
   'nav.categories': ['Categories', 'Категорії'],
   'nav.settings': ['Settings', 'Налаштування'],
   'nav.new': ['New recipe', 'Новий рецепт'],
+  'nav.label': ['Main navigation', 'Головна навігація'],
   'screen.list.empty': [
     'No recipes yet. Add your first one!',
     'Рецептів поки немає. Додайте перший!',

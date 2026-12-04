@@ -4,6 +4,18 @@
   gap: 24px;
 }
 
+.kd-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kd-settings-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--kd-text-muted);
+}
+
 .kd-choices {
   display: flex;
   flex-wrap: wrap;

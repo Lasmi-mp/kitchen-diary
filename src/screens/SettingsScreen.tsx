@@ -11,32 +11,38 @@ export function SettingsScreen() {
   return (
     <div className="kd-settings">
       <h1>{t('screen.settings.title')}</h1>
-      <div className="kd-choices">
-        {LANGS.map((code) => (
-          <button
-            key={code}
-            type="button"
-            className="kd-choice"
-            aria-pressed={lang === code}
-            onClick={() => setLang(code)}
-          >
-            {t(code === 'en' ? 'lang.en' : 'lang.uk')}
-          </button>
-        ))}
-      </div>
-      <div className="kd-choices">
-        {THEME_IDS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="kd-choice"
-            aria-pressed={themeId === id}
-            onClick={() => setThemeId(id)}
-          >
-            {t(`theme.${id}`)}
-          </button>
-        ))}
-      </div>
+      <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-language">
+        <h2 id="kd-settings-language" className="kd-settings-heading">{t('settings.language')}</h2>
+        <div className="kd-choices">
+          {LANGS.map((code) => (
+            <button
+              key={code}
+              type="button"
+              className="kd-choice"
+              aria-pressed={lang === code}
+              onClick={() => setLang(code)}
+            >
+              {t(code === 'en' ? 'lang.en' : 'lang.uk')}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-theme">
+        <h2 id="kd-settings-theme" className="kd-settings-heading">{t('settings.theme')}</h2>
+        <div className="kd-choices">
+          {THEME_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="kd-choice"
+              aria-pressed={themeId === id}
+              onClick={() => setThemeId(id)}
+            >
+              {t(`theme.${id}`)}
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

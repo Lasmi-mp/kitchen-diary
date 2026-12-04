@@ -27,6 +27,11 @@ export function getLang(): Lang {
 
 const listeners = new Set<() => void>();
 
+// Startup: reflect the current language in the document without persisting it as a choice.
+export function initLang(): void {
+  document.documentElement.lang = getLang();
+}
+
 export function setLang(lang: Lang): void {
   fallback = writeLocal(LANG_KEY, lang) ? null : lang;
   document.documentElement.lang = lang;

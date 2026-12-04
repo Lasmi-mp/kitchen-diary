@@ -53,6 +53,27 @@ test('applyTheme не падає без meta theme-color', () => {
   expect(() => applyTheme('cream')).not.toThrow();
 });
 
+test('applyTheme прибирає застарілий вбудований фон <html>', () => {
+  const root = document.documentElement;
+  root.style.background = 'rgb(1, 2, 3)';
+  applyTheme('night');
+  expect(root.style.background).toBe('');
+  expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.night.bg);
+});
+
+test('applyTheme синхронізує meta theme-color', () => {
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  meta.content = '#000000';
+  document.head.append(meta);
+  try {
+    applyTheme('lavender');
+    expect(meta.content).toBe(THEMES.lavender.bg);
+  } finally {
+    meta.remove();
+  }
+});
+
 function stubMatchMedia() {
   let dark = false;
   const handlers = new Set<() => void>();

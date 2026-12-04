@@ -1,5 +1,5 @@
 import { STRINGS } from './strings';
-import { detectLang, getLang, interpolate, setLang, t } from './index';
+import { detectLang, getLang, initLang, interpolate, setLang, t } from './index';
 
 beforeEach(() => localStorage.clear());
 
@@ -32,6 +32,23 @@ test('setLang перемикає тексти й атрибут lang', () => {
   expect(document.documentElement.lang).toBe('uk');
   setLang('en');
   expect(t('nav.settings')).toBe(STRINGS['nav.settings'][0]);
+});
+
+test('initLang ставить атрибут lang і не пише у сховище', () => {
+  document.documentElement.lang = 'xx';
+  initLang();
+  expect(document.documentElement.lang).toBe(getLang());
+  expect(localStorage.getItem('kd.lang')).toBeNull();
+});
+
+test('initLang бере збережену мову й не чіпає невідоме значення', () => {
+  localStorage.setItem('kd.lang', 'uk');
+  initLang();
+  expect(document.documentElement.lang).toBe('uk');
+  localStorage.setItem('kd.lang', 'de');
+  initLang();
+  expect(['en', 'uk']).toContain(document.documentElement.lang);
+  expect(localStorage.getItem('kd.lang')).toBe('de');
 });
 
 test('getLang працює, коли localStorage недоступний', () => {
