@@ -1,5 +1,5 @@
 import { STRINGS } from './strings';
-import { detectLang, getLang, setLang, t } from './index';
+import { detectLang, getLang, interpolate, setLang, t } from './index';
 
 beforeEach(() => localStorage.clear());
 
@@ -38,4 +38,19 @@ test('getLang працює, коли localStorage недоступний', () =>
   const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
   expect(['en', 'uk']).toContain(getLang());
   spy.mockRestore();
+});
+
+test('setLang діє, коли localStorage не приймає запис', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+  setLang('uk');
+  expect(getLang()).toBe('uk');
+  expect(t('lang.uk')).toBe('Українська');
+  expect(document.documentElement.lang).toBe('uk');
+  vi.restoreAllMocks();
+  setLang('en'); // успішний запис скидає запасне значення
+});
+
+test('interpolate підставляє {name}, невідомий шаблон лишає як є', () => {
+  expect(interpolate('Hi {name}, {n} left, {x}', { name: 'Ann', n: 3 })).toBe('Hi Ann, 3 left, {x}');
+  expect(interpolate('plain')).toBe('plain');
 });

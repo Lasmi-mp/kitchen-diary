@@ -16,7 +16,11 @@ function isLang(value: string | null): value is Lang {
   return value === 'en' || value === 'uk';
 }
 
+// Used only when storage rejected the write (private mode), so a switch still takes effect.
+let fallback: Lang | null = null;
+
 export function getLang(): Lang {
+  if (fallback) return fallback;
   const saved = readLocal(LANG_KEY);
   return isLang(saved) ? saved : detectLang(navigator.languages ?? []);
 }
@@ -24,7 +28,7 @@ export function getLang(): Lang {
 const listeners = new Set<() => void>();
 
 export function setLang(lang: Lang): void {
-  writeLocal(LANG_KEY, lang);
+  fallback = writeLocal(LANG_KEY, lang) ? null : lang;
   document.documentElement.lang = lang;
   listeners.forEach((listener) => listener());
 }
@@ -34,12 +38,15 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function t(key: StringKey, vars?: Record<string, string | number>): string {
-  const text: string = STRINGS[key][INDEX[getLang()]];
+export function interpolate(text: string, vars?: Record<string, string | number>): string {
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );
+}
+
+export function t(key: StringKey, vars?: Record<string, string | number>): string {
+  return interpolate(STRINGS[key][INDEX[getLang()]], vars);
 }
 
 export function useLang(): Lang {
