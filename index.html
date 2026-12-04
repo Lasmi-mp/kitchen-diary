@@ -3,6 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF1F4" />
+    <script>
+      try {
+        var bg = localStorage.getItem('kd.theme.bg');
+        if (bg) document.documentElement.style.background = bg;
+      } catch (e) {}
+    </script>
     <title>Kitchen Diary</title>
   </head>
   <body>
