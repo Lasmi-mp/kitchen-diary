@@ -78,10 +78,18 @@ function followSystem(follow: boolean): void {
   }
 }
 
+function refresh(): void {
+  followSystem(getThemeId() === 'system')
+  applyCurrent()
+}
+
+export function initTheme(): void {
+  refresh()
+}
+
 export function setThemeId(id: ThemeId): void {
   fallback = writeLocal(THEME_KEY, id) ? null : id
-  followSystem(id === 'system')
-  applyCurrent()
+  refresh()
   listeners.forEach((listener) => listener())
 }
 

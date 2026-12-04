@@ -1,10 +1,10 @@
-import { applyTheme, getThemeId, resolveTheme, setThemeId } from './apply';
+import { applyTheme, getThemeId, initTheme, resolveTheme, setThemeId } from './apply';
 import { THEMES } from './themes';
 
 beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('style'); });
 
 // A successful write clears the in-memory fallback, so no state leaks into the next test.
-afterEach(() => { vi.restoreAllMocks(); setThemeId('rose'); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); setThemeId('rose'); });
 
 test('resolveTheme', () => {
   expect(resolveTheme('system', true)).toBe('night');
@@ -51,4 +51,50 @@ test('setThemeId діє, коли сховище відхиляє запис', (
 test('applyTheme не падає без meta theme-color', () => {
   expect(document.querySelector('meta[name="theme-color"]')).toBeNull();
   expect(() => applyTheme('cream')).not.toThrow();
+});
+
+function stubMatchMedia() {
+  let dark = false;
+  const handlers = new Set<() => void>();
+  const mql = {
+    get matches() { return dark; },
+    addEventListener: (_: string, h: () => void) => handlers.add(h),
+    removeEventListener: (_: string, h: () => void) => handlers.delete(h),
+  };
+  vi.stubGlobal('matchMedia', () => mql);
+  return {
+    listeners: handlers,
+    goDark() { dark = true; handlers.forEach((h) => h()); },
+  };
+}
+
+test('initTheme: збережена system слідкує за змінами ОС', () => {
+  const media = stubMatchMedia();
+  localStorage.setItem('kd.theme', 'system');
+  initTheme();
+  expect(document.documentElement.dataset.theme).toBe('cream');
+  media.goDark();
+  expect(document.documentElement.dataset.theme).toBe('night');
+  initTheme();
+  setThemeId('system');
+  expect(media.listeners.size).toBe(1);
+  vi.unstubAllGlobals();
+});
+
+test('перехід на іменовану тему припиняє стеження за ОС', () => {
+  const media = stubMatchMedia();
+  localStorage.setItem('kd.theme', 'system');
+  initTheme();
+  setThemeId('cherry');
+  expect(media.listeners.size).toBe(0);
+  media.goDark();
+  expect(document.documentElement.dataset.theme).toBe('cherry');
+  vi.unstubAllGlobals();
+});
+
+test('initTheme не падає без matchMedia', () => {
+  vi.stubGlobal('matchMedia', undefined);
+  localStorage.setItem('kd.theme', 'system');
+  expect(() => initTheme()).not.toThrow();
+  vi.unstubAllGlobals();
 });
