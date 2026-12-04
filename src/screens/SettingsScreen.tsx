@@ -1,0 +1,42 @@
+import { t, useLang, setLang, type Lang } from '../i18n'
+import { THEME_IDS } from '../theme/themes'
+import { setThemeId, useThemeId } from '../theme/apply'
+import './settings.css'
+
+const LANGS: readonly Lang[] = ['en', 'uk']
+
+export function SettingsScreen() {
+  const lang = useLang()
+  const themeId = useThemeId()
+  return (
+    <div className="kd-settings">
+      <h1>{t('screen.settings.title')}</h1>
+      <div className="kd-choices">
+        {LANGS.map((code) => (
+          <button
+            key={code}
+            type="button"
+            className="kd-choice"
+            aria-pressed={lang === code}
+            onClick={() => setLang(code)}
+          >
+            {t(code === 'en' ? 'lang.en' : 'lang.uk')}
+          </button>
+        ))}
+      </div>
+      <div className="kd-choices">
+        {THEME_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="kd-choice"
+            aria-pressed={themeId === id}
+            onClick={() => setThemeId(id)}
+          >
+            {t(`theme.${id}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

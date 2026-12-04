@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react'
+import { useLang, t } from '../i18n'
+import { routeToHash, type Route } from '../router/hash'
+import { NAV_ITEMS } from './nav-items'
+import './shell.css'
+
+export function Shell({ route, children }: { route: Route; children: ReactNode }) {
+  useLang()
+  return (
+    <div className="kd-shell">
+      <nav className="kd-nav">
+        <p className="kd-brand">{t('app.name')}</p>
+        <a className="kd-new" href={routeToHash({ name: 'new' })}>
+          <span className="kd-new-plus" aria-hidden="true">+</span>
+          <span className="kd-new-label">{t('nav.new')}</span>
+        </a>
+        <ul className="kd-nav-list">
+          {NAV_ITEMS.map((item) => (
+            <li key={item.route.name}>
+              <a
+                className="kd-nav-link"
+                href={routeToHash(item.route)}
+                aria-current={item.route.name === route.name ? 'page' : undefined}
+              >
+                <span className="kd-nav-icon" dangerouslySetInnerHTML={{ __html: item.icon }} />
+                <span className="kd-nav-label">{t(item.labelKey)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <main className="kd-main">
+        <div className="kd-content">{children}</div>
+      </main>
+    </div>
+  )
+}

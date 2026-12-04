@@ -1,3 +1,25 @@
+import { useLang } from './i18n'
+import { useRoute } from './router/hash'
+import { Shell } from './shell/Shell'
+import { ListScreen } from './screens/ListScreen'
+import { RecipeScreen } from './screens/RecipeScreen'
+import { EditorScreen } from './screens/EditorScreen'
+import { CategoriesScreen } from './screens/CategoriesScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { SharedScreen } from './screens/SharedScreen'
+
 export default function App() {
-  return <main>Kitchen Diary</main>
+  useLang()
+  const route = useRoute()
+  return (
+    <Shell route={route}>
+      {route.name === 'list' && <ListScreen />}
+      {route.name === 'recipe' && <RecipeScreen id={route.id} />}
+      {route.name === 'edit' && <EditorScreen id={route.id} />}
+      {route.name === 'new' && <EditorScreen />}
+      {route.name === 'categories' && <CategoriesScreen />}
+      {route.name === 'settings' && <SettingsScreen />}
+      {route.name === 'shared' && <SharedScreen id={route.id} />}
+    </Shell>
+  )
 }

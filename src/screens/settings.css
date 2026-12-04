@@ -1,0 +1,30 @@
+.kd-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.kd-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.kd-choice {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font: inherit;
+  color: var(--kd-text);
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+  cursor: pointer;
+}
+
+.kd-choice[aria-pressed='true'] {
+  border-color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  font-weight: 600;
+}

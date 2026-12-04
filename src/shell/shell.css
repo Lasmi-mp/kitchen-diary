@@ -1,0 +1,227 @@
+.kd-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.kd-brand {
+  display: none;
+  margin: 0;
+  font-family: var(--kd-font-heading);
+  font-size: 1.375rem;
+  color: var(--kd-text);
+}
+
+.kd-nav a {
+  text-decoration: none;
+  color: var(--kd-text-muted);
+}
+
+.kd-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+
+.kd-nav-list li {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 56px;
+  padding: 6px 4px;
+  font-size: 0.75rem;
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-nav-link[aria-current='page'] {
+  color: var(--kd-accent);
+  font-weight: 600;
+}
+
+.kd-nav-icon {
+  display: inline-flex;
+}
+
+.kd-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kd-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 56px;
+  min-height: 56px;
+  background: var(--kd-accent);
+  color: var(--kd-on-accent);
+  border-radius: 50%;
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-nav .kd-new {
+  color: var(--kd-on-accent);
+}
+
+.kd-new-plus {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.kd-new-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kd-main {
+  min-width: 0;
+}
+
+.kd-content {
+  padding: 16px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  overflow-wrap: anywhere;
+}
+
+/* Phone: bottom bar */
+@media (max-width: 599px) {
+  .kd-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    background: var(--kd-surface);
+    border-top: 1px solid var(--kd-border);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .kd-new {
+    position: absolute;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(100% + 16px);
+  }
+
+  .kd-main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Tablet: rail */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .kd-nav {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 88px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 4px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-left: max(4px, env(safe-area-inset-left));
+    background: var(--kd-surface);
+    border-right: 1px solid var(--kd-border);
+  }
+
+  .kd-nav-list {
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .kd-main {
+    margin-left: 88px;
+  }
+}
+
+/* Wide: sidebar */
+@media (min-width: 1024px) {
+  .kd-nav {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 260px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 16px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-left: max(16px, env(safe-area-inset-left));
+    background: var(--kd-surface);
+    border-right: 1px solid var(--kd-border);
+  }
+
+  .kd-brand {
+    display: block;
+    padding: 0 8px;
+  }
+
+  .kd-new {
+    border-radius: var(--kd-radius-m);
+    padding: 0 16px;
+    font-weight: 600;
+  }
+
+  .kd-new-plus {
+    display: none;
+  }
+
+  .kd-new-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .kd-nav-list {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .kd-nav-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: 1rem;
+  }
+
+  .kd-nav-link[aria-current='page'] {
+    background: var(--kd-surface-2);
+  }
+
+  .kd-main {
+    margin-left: 260px;
+  }
+
+  .kd-content {
+    max-width: 1100px;
+    padding: 32px;
+  }
+}
