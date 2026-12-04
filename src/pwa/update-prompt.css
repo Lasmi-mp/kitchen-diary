@@ -1,0 +1,57 @@
+.kd-update {
+  position: fixed;
+  z-index: 20;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  /* phone: above the bottom bar (56px) and the floating "new" button (16px gap + 56px) */
+  bottom: calc(136px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-update-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kd-update-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.kd-update-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  color: var(--kd-text);
+  background: transparent;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  cursor: pointer;
+}
+
+.kd-update-primary {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+}
+
+/* Tablet and wide: no bottom bar, card in the bottom-right corner */
+@media (min-width: 600px) {
+  .kd-update {
+    left: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 420px;
+    max-width: calc(100vw - 32px);
+  }
+}
