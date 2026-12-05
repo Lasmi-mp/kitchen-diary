@@ -283,9 +283,20 @@ describe('sanitizeDoc', () => {
     expect(count).toBeGreaterThan(DOC_LIMITS.maxNodes / 2)
   })
 
-  test('long text is truncated per node', () => {
-    const out = sanitizeDoc(doc(p('x'.repeat(DOC_LIMITS.maxTextLength * 3))))
-    expect(out.content![0].content![0].text).toHaveLength(DOC_LIMITS.maxTextLength)
+  test('long text is split into nodes with the same marks, never cut', () => {
+    const long = 'x'.repeat(DOC_LIMITS.maxTextLength * 2 + 5)
+    const out = sanitizeDoc(doc({ type: 'paragraph', content: [{ type: 'text', text: long, marks: [{ type: 'bold' }] }] }))
+    const pieces = out.content![0].content!
+    expect(pieces.map((n) => n.text!.length)).toEqual([DOC_LIMITS.maxTextLength, DOC_LIMITS.maxTextLength, 5])
+    expect(pieces.every((n) => n.marks?.[0]?.type === 'bold')).toBe(true)
+    expect(pieces.map((n) => n.text).join('')).toBe(long)
+  })
+
+  test('a long text is not split inside an emoji', () => {
+    const long = 'x'.repeat(DOC_LIMITS.maxTextLength - 1) + '😋' + 'y'
+    const pieces = sanitizeDoc(doc(p(long))).content![0].content!
+    expect(pieces.map((n) => n.text).join('')).toBe(long)
+    expect(pieces[1].text!.startsWith('😋')).toBe(true)
   })
 
   test('hostile getters and proxies give an empty document', () => {

@@ -153,10 +153,22 @@ function sanitizeMarks(raw: unknown): Mark[] {
   return out
 }
 
-function textNode(text: string, marks: Mark[]): DocNode {
-  const node: DocNode = { type: 'text', text: text.slice(0, DOC_LIMITS.maxTextLength) }
-  if (marks.length > 0) node.marks = marks
-  return node
+/** A text node, split into consecutive nodes with the same marks when it is longer than
+    maxTextLength: a long text is never cut (that would lose data on every round trip). Each
+    piece counts against the node budget, so the document as a whole stays bounded. */
+function pushText(text: string, marks: Mark[], budget: Budget, out: DocNode[]): void {
+  let start = 0
+  while (start < text.length && budget.nodes > 0) {
+    let end = Math.min(start + DOC_LIMITS.maxTextLength, text.length)
+    // Never split a surrogate pair (an emoji) between two nodes.
+    const last = text.charCodeAt(end - 1)
+    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end--
+    const node: DocNode = { type: 'text', text: text.slice(start, end) }
+    if (marks.length > 0) node.marks = marks.map((mark) => ({ ...mark }))
+    out.push(node)
+    budget.nodes--
+    start = end
+  }
 }
 
 function children(raw: Record<string, unknown>): unknown[] {
@@ -170,8 +182,7 @@ function sanitizeInline(items: unknown[], depth: number, budget: Budget, out: Do
     if (!isRecord(item)) continue
     if (item.type === 'text') {
       if (typeof item.text !== 'string' || item.text === '') continue
-      budget.nodes--
-      out.push(textNode(item.text, sanitizeMarks(item.marks)))
+      pushText(item.text, sanitizeMarks(item.marks), budget, out)
     } else if (item.type === 'hardBreak') {
       budget.nodes--
       out.push({ type: 'hardBreak' })

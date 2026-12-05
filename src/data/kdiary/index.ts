@@ -1,0 +1,34 @@
+// The `.kdiary` backup / share format (architecture §8, docs/kdiary-format.md).
+export {
+  BACKUP_LIMITS,
+  SHARED_LIMITS,
+  FILE_EXTENSION,
+  FORMAT_NAME,
+  FORMAT_VERSION,
+  IMAGE_MIMES,
+  KdiaryError,
+  sniffImageMime,
+  type ImageMime,
+  type KdiaryErrorCode,
+  type KdiaryKind,
+  type KdiaryLimits,
+} from './format'
+export {
+  backupFileName,
+  exportBackup,
+  exportRecipe,
+  recipeFileName,
+  type BackupInput,
+  type ExportImage,
+  type RecipeExportInput,
+} from './export'
+export { readKdiary, type ParsedFile, type ParsedImage, type SkippedItem } from './read'
+export {
+  planBackupRestore,
+  planRecipeImport,
+  type ExistingDiary,
+  type RecipeImportPlan,
+  type RestorePlan,
+  type RestoreStrategy,
+} from './plan'
+export { recipeToText, type RecipeTextLabels, type RecipeTextOptions } from './text'
