@@ -62,3 +62,14 @@
   font-weight: 700;
   color: var(--kd-accent);
 }
+
+/* Keyboard hints make sense only where there is a keyboard and a mouse */
+.kd-settings-desktop {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kd-settings-desktop {
+    display: flex;
+  }
+}

@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { t, useLang } from '../i18n'
 import { useLibrary } from '../data/library'
 import { routeToHash } from '../router/hash'
 import { useWakeLock } from '../ui/useWakeLock'
 import { lastListHref } from './list/last-list'
 import { RecipeView } from './RecipeView'
-import { ShareMenu } from './ShareMenu'
+
+// Sharing brings the file format code with it; the button appears a moment after the page.
+const ShareMenu = lazy(() => import('./ShareMenu').then((m) => ({ default: m.ShareMenu })))
 
 export function RecipeScreen({ id }: { id: string }) {
   useLang()
@@ -31,7 +33,9 @@ export function RecipeScreen({ id }: { id: string }) {
           <button type="button" className="kd-scale-toggle" aria-pressed={cooking} onClick={() => setCooking(!cooking)}>
             {cooking ? t('cooking.stop') : t('cooking.start')}
           </button>
-          <ShareMenu recipe={recipe} />
+          <Suspense fallback={null}>
+            <ShareMenu recipe={recipe} />
+          </Suspense>
           <p className="kd-cooking-note" role="status">
             {cooking ? t(wake === 'unsupported' ? 'cooking.noWakeLock' : 'cooking.on') : ''}
           </p>
