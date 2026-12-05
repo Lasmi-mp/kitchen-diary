@@ -21,10 +21,6 @@ export const STRINGS = {
     'Nothing found. Try another word or category.',
     'Нічого не знайдено. Спробуйте інше слово чи категорію.',
   ],
-  'list.demo': [
-    'Sample entries for the design preview. Your own will appear here later.',
-    'Зразки записів для перегляду дизайну. Згодом тут будуть ваші.',
-  ],
   'recipe.ingredients': ['Ingredients', 'Інгредієнти'],
   'recipe.method': ['Method', 'Як готувати'],
   'recipe.servings': ['serves {n}', 'порцій: {n}'],
@@ -44,10 +40,8 @@ export const STRINGS = {
   'lang.en': ['English', 'English'],
   'lang.uk': ['Українська', 'Українська'],
   'theme.rose': ['Rose', 'Троянда'],
-  'theme.cherry': ['Cherry', 'Вишня'],
-  'theme.cream': ['Cream', 'Вершки'],
-  'theme.night': ['Night', 'Ніч'],
-  'theme.lavender': ['Lavender', 'Лаванда'],
+  'theme.paper': ['Black on white', 'Чорно-біла'],
+  'theme.ink': ['White on black', 'Біло-чорна'],
   'theme.system': ['System', 'Як у системі'],
   'pwa.update.text': [
     'A new version is available.',

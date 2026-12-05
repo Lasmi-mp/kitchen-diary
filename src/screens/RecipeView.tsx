@@ -1,5 +1,5 @@
 import { t, useLang, type Lang } from '../i18n'
-import { categoryName, loc, type DemoRecipe } from '../demo/recipes'
+import { categoryName, loc, type Recipe } from '../data/library'
 import './recipe.css'
 
 export function formatTime(minutes: number): string {
@@ -10,7 +10,7 @@ export function formatTime(minutes: number): string {
   return t('time.hourmin', { h, m })
 }
 
-export function recipeMeta(recipe: DemoRecipe, lang: Lang): string {
+export function recipeMeta(recipe: Recipe, lang: Lang): string {
   return [
     categoryName(recipe.categoryId, lang),
     formatTime(recipe.minutes),
@@ -19,7 +19,7 @@ export function recipeMeta(recipe: DemoRecipe, lang: Lang): string {
 }
 
 /** One recipe written on a notebook page. `headingLevel` 1 on its own screen, 2 inside the list. */
-export function RecipeView({ recipe, headingLevel }: { recipe: DemoRecipe; headingLevel: 1 | 2 }) {
+export function RecipeView({ recipe, headingLevel }: { recipe: Recipe; headingLevel: 1 | 2 }) {
   const lang = useLang()
   const Title = headingLevel === 1 ? 'h1' : 'h2'
   const Section = headingLevel === 1 ? 'h2' : 'h3'

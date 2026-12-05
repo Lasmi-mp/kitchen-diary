@@ -205,14 +205,36 @@
   flex: none;
 }
 
-.kd-none,
-.kd-demo-note {
+.kd-none {
   padding-top: 20px;
   color: var(--kd-text-muted);
 }
 
-.kd-demo-note {
-  font-size: 0.875rem;
+/* Empty diary */
+.kd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.kd-empty-text {
+  font-family: var(--kd-font-heading);
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.kd-empty-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  font-weight: 700;
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-radius: var(--kd-radius-l);
+  text-decoration: none;
 }
 
 /* Phone: the button shows only the chosen category, the word "Category" stays for screen readers */

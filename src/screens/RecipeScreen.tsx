@@ -1,5 +1,5 @@
 import { t, useLang } from '../i18n'
-import { findRecipe } from '../demo/recipes'
+import { findRecipe } from '../data/library'
 import { routeToHash } from '../router/hash'
 import { RecipeView } from './RecipeView'
 

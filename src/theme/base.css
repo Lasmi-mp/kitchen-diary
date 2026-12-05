@@ -15,6 +15,8 @@ body {
 html {
   background: var(--kd-bg);
   color-scheme: light;
+  /* Keeps the header in place when one screen scrolls and the next does not */
+  scrollbar-gutter: stable;
 }
 
 html[data-base='dark'] {

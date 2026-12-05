@@ -18,5 +18,5 @@ test('жодна тема не має чисто білого фону', () => {
 });
 
 test('перелік тем', () => {
-  expect(THEME_IDS).toEqual(['rose', 'cherry', 'cream', 'night', 'lavender', 'system']);
+  expect(THEME_IDS).toEqual(['rose', 'paper', 'ink', 'system']);
 });

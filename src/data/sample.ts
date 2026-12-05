@@ -1,26 +1,7 @@
-import type { Lang } from '../i18n'
+import type { Category, Recipe } from './library'
 
-// Sample content for the design preview. Stage 2 replaces it with recipes from IndexedDB.
-export type Pair = readonly [en: string, uk: string]
-
-export const loc = (pair: Pair, lang: Lang): string => pair[lang === 'uk' ? 1 : 0]
-
-export interface DemoCategory {
-  id: string
-  name: Pair
-}
-
-export interface DemoRecipe {
-  id: string
-  title: Pair
-  categoryId: string
-  minutes: number
-  servings: number
-  ingredients: readonly { name: Pair; amount: Pair }[]
-  method: Pair
-}
-
-export const DEMO_CATEGORIES: readonly DemoCategory[] = [
+// Sample content used by tests only; the app itself starts with an empty diary.
+export const SAMPLE_CATEGORIES: readonly Category[] = [
   { id: 'breakfast', name: ['Breakfast', 'Сніданки'] },
   { id: 'soups', name: ['Soups', 'Супи'] },
   { id: 'baking', name: ['Baking', 'Випічка'] },
@@ -33,7 +14,7 @@ export const DEMO_CATEGORIES: readonly DemoCategory[] = [
   { id: 'preserves', name: ['Preserves', 'Заготовки'] },
 ]
 
-export const DEMO_RECIPES: readonly DemoRecipe[] = [
+export const SAMPLE_RECIPES: readonly Recipe[] = [
   {
     id: 'syrnyky',
     title: ['Syrnyky with vanilla', 'Сирники з ваніллю'],
@@ -173,34 +154,3 @@ export const DEMO_RECIPES: readonly DemoRecipe[] = [
     ],
   },
 ]
-
-export function findRecipe(id: string): DemoRecipe | undefined {
-  return DEMO_RECIPES.find((recipe) => recipe.id === id)
-}
-
-export function categoryName(id: string, lang: Lang): string {
-  const category = DEMO_CATEGORIES.find((item) => item.id === id)
-  return category ? loc(category.name, lang) : ''
-}
-
-const fold = (text: string) => text.toLocaleLowerCase()
-
-/** Title or any ingredient contains the query; an empty query matches everything. */
-export function filterRecipes(query: string, categoryId: string | null, lang: Lang): DemoRecipe[] {
-  const needle = fold(query.trim())
-  return DEMO_RECIPES.filter((recipe) => {
-    if (categoryId && recipe.categoryId !== categoryId) return false
-    if (!needle) return true
-    return (
-      fold(loc(recipe.title, lang)).includes(needle) ||
-      recipe.ingredients.some((item) => fold(loc(item.name, lang)).includes(needle))
-    )
-  })
-}
-
-/** Categories whose name starts with the query: offered as a quick filter under the search box. */
-export function suggestCategories(query: string, lang: Lang): DemoCategory[] {
-  const needle = fold(query.trim())
-  if (needle.length < 2) return []
-  return DEMO_CATEGORIES.filter((category) => fold(loc(category.name, lang)).startsWith(needle))
-}

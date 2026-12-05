@@ -1,6 +1,10 @@
 .kd-shell {
   min-height: 100vh;
   min-height: 100dvh;
+  /* Header keeps its own height; the notebook page takes everything below it */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   padding: 16px 12px 0;
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
@@ -166,10 +170,9 @@
 /* Tablet and wide: notebook with index tabs on top */
 @media (min-width: 600px) {
   .kd-shell {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: end;
-    max-width: 1240px;
+    max-width: 1440px;
     margin: 0 auto;
     padding: 24px 24px 48px;
   }
@@ -227,6 +230,7 @@
 
   .kd-main {
     grid-column: 1 / -1;
+    align-self: stretch;
   }
 
   .kd-main::before {

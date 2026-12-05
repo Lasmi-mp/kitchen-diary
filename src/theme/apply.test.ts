@@ -7,9 +7,9 @@ beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribut
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); setThemeId('rose'); });
 
 test('resolveTheme', () => {
-  expect(resolveTheme('system', true)).toBe('night');
-  expect(resolveTheme('system', false)).toBe('cream');
-  expect(resolveTheme('cherry', true)).toBe('cherry');
+  expect(resolveTheme('system', true)).toBe('ink');
+  expect(resolveTheme('system', false)).toBe('paper');
+  expect(resolveTheme('paper', true)).toBe('paper');
 });
 
 test('типова тема rose; невідоме збережене значення не ламає й не перезаписується', () => {
@@ -20,19 +20,19 @@ test('типова тема rose; невідоме збережене значе
 });
 
 test('applyTheme пише змінні, атрибути й запамʼятовує фон', () => {
-  applyTheme('night');
+  applyTheme('ink');
   const root = document.documentElement;
-  expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.night.bg);
-  expect(root.style.getPropertyValue('--kd-on-accent')).toBe(THEMES.night.onAccent);
-  expect(root.dataset.theme).toBe('night');
+  expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.ink.bg);
+  expect(root.style.getPropertyValue('--kd-on-accent')).toBe(THEMES.ink.onAccent);
+  expect(root.dataset.theme).toBe('ink');
   expect(root.dataset.base).toBe('dark');
-  expect(localStorage.getItem('kd.theme.bg')).toBe(THEMES.night.bg);
+  expect(localStorage.getItem('kd.theme.bg')).toBe(THEMES.ink.bg);
 });
 
 test('setThemeId зберігає вибір і застосовує тему', () => {
-  setThemeId('lavender');
-  expect(localStorage.getItem('kd.theme')).toBe('lavender');
-  expect(document.documentElement.dataset.theme).toBe('lavender');
+  setThemeId('paper');
+  expect(localStorage.getItem('kd.theme')).toBe('paper');
+  expect(document.documentElement.dataset.theme).toBe('paper');
 });
 
 test('getThemeId працює, коли localStorage недоступний', () => {
@@ -43,22 +43,22 @@ test('getThemeId працює, коли localStorage недоступний', ()
 
 test('setThemeId діє, коли сховище відхиляє запис', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
-  setThemeId('night');
-  expect(getThemeId()).toBe('night');
-  expect(document.documentElement.dataset.theme).toBe('night');
+  setThemeId('ink');
+  expect(getThemeId()).toBe('ink');
+  expect(document.documentElement.dataset.theme).toBe('ink');
 });
 
 test('applyTheme не падає без meta theme-color', () => {
   expect(document.querySelector('meta[name="theme-color"]')).toBeNull();
-  expect(() => applyTheme('cream')).not.toThrow();
+  expect(() => applyTheme('paper')).not.toThrow();
 });
 
 test('applyTheme прибирає застарілий вбудований фон <html>', () => {
   const root = document.documentElement;
   root.style.background = 'rgb(1, 2, 3)';
-  applyTheme('night');
+  applyTheme('ink');
   expect(root.style.background).toBe('');
-  expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.night.bg);
+  expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.ink.bg);
 });
 
 test('applyTheme синхронізує meta theme-color', () => {
@@ -67,8 +67,8 @@ test('applyTheme синхронізує meta theme-color', () => {
   meta.content = '#000000';
   document.head.append(meta);
   try {
-    applyTheme('lavender');
-    expect(meta.content).toBe(THEMES.lavender.bg);
+    applyTheme('paper');
+    expect(meta.content).toBe(THEMES.paper.bg);
   } finally {
     meta.remove();
   }
@@ -93,9 +93,9 @@ test('initTheme: збережена system слідкує за змінами О
   const media = stubMatchMedia();
   localStorage.setItem('kd.theme', 'system');
   initTheme();
-  expect(document.documentElement.dataset.theme).toBe('cream');
+  expect(document.documentElement.dataset.theme).toBe('paper');
   media.goDark();
-  expect(document.documentElement.dataset.theme).toBe('night');
+  expect(document.documentElement.dataset.theme).toBe('ink');
   initTheme();
   setThemeId('system');
   expect(media.listeners.size).toBe(1);
@@ -106,10 +106,10 @@ test('перехід на іменовану тему припиняє стеж�
   const media = stubMatchMedia();
   localStorage.setItem('kd.theme', 'system');
   initTheme();
-  setThemeId('cherry');
+  setThemeId('paper');
   expect(media.listeners.size).toBe(0);
   media.goDark();
-  expect(document.documentElement.dataset.theme).toBe('cherry');
+  expect(document.documentElement.dataset.theme).toBe('paper');
   vi.unstubAllGlobals();
 });
 

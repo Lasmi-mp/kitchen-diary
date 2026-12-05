@@ -1,8 +1,16 @@
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import App from './App';
 import { setLang } from './i18n';
+import { setLibrary } from './data/library';
+import { SAMPLE_CATEGORIES, SAMPLE_RECIPES } from './data/sample';
 
-beforeEach(() => { localStorage.clear(); location.hash = ''; act(() => setLang('en')); });
+beforeEach(() => {
+  localStorage.clear();
+  location.hash = '';
+  setLibrary(SAMPLE_RECIPES, SAMPLE_CATEGORIES);
+  act(() => setLang('en'));
+});
+afterEach(() => setLibrary([], []));
 const go = (hash: string) => act(() => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')); });
 
 test('типово показує список і три пункти навігації', () => {
@@ -54,14 +62,14 @@ test('перемикач мови міняє тексти навігації', (
 test('вибір теми застосовує її', () => {
   render(<App />);
   go('#/settings');
-  fireEvent.click(screen.getByRole('button', { name: /lavender/i }));
-  expect(document.documentElement.dataset.theme).toBe('lavender');
-  expect(screen.getByRole('button', { name: /lavender/i })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'White on black' }));
+  expect(document.documentElement.dataset.theme).toBe('ink');
+  expect(screen.getByRole('button', { name: 'White on black' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('категорію обирають у полі пошуку, і список звужується', () => {
   render(<App />);
-  const filter = screen.getByRole('button', { name: /category:s*all/i });
+  const filter = screen.getByRole('button', { name: /category:\s*all/i });
   expect(filter).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(filter);
   const list = screen.getByRole('listbox', { name: 'Choose a category' });
@@ -77,7 +85,7 @@ test('категорію обирають у полі пошуку, і спис�
 
 test('перелік категорій закривається клавішею Escape', () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /category:s*all/i }));
+  fireEvent.click(screen.getByRole('button', { name: /category:\s*all/i }));
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 });
@@ -103,4 +111,12 @@ test('рядок змісту веде на сторінку рецепта, н�
   expect(screen.getByRole('checkbox', { name: /potatoes/i })).toBeInTheDocument();
   go('#/recipe/no-such');
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/not in the diary/i);
+});
+
+test('порожній зошит: запрошення додати перший рецепт, без пошуку', () => {
+  setLibrary([], []);
+  render(<App />);
+  expect(screen.getByRole('main')).toHaveTextContent(/no recipes yet/i);
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('main')).getByRole('link', { name: /new recipe/i })).toHaveAttribute('href', '#/new');
 });

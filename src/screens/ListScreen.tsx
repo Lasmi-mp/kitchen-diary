@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
 import {
-  DEMO_CATEGORIES,
-  DEMO_RECIPES,
+  allCategories,
+  allRecipes,
   categoryName,
   filterRecipes,
   loc,
   suggestCategories,
-} from '../demo/recipes'
+} from '../data/library'
 import { routeToHash } from '../router/hash'
 import { RecipeView, formatTime } from './RecipeView'
 import './list.css'
@@ -39,10 +39,11 @@ export function ListScreen() {
     }
   }, [open])
 
+  const library = allRecipes()
   const recipes = filterRecipes(query, categoryId, lang)
   const suggestions = categoryId ? [] : suggestCategories(query, lang)
   const count = (id: string | null) =>
-    id ? DEMO_RECIPES.filter((recipe) => recipe.categoryId === id).length : DEMO_RECIPES.length
+    id ? library.filter((recipe) => recipe.categoryId === id).length : library.length
 
   const choose = (id: string | null, clearQuery = false) => {
     setCategoryId(id)
@@ -52,8 +53,20 @@ export function ListScreen() {
 
   const options: { id: string | null; label: string }[] = [
     { id: null, label: t('list.category.all') },
-    ...DEMO_CATEGORIES.map((category) => ({ id: category.id as string | null, label: loc(category.name, lang) })),
+    ...allCategories().map((category) => ({ id: category.id as string | null, label: loc(category.name, lang) })),
   ]
+
+  if (library.length === 0) {
+    return (
+      <section className="kd-empty" aria-label={t('nav.recipes')}>
+        <p className="kd-label">{t('list.contents', { n: 0 })}</p>
+        <p className="kd-empty-text">{t('screen.list.empty')}</p>
+        <a className="kd-empty-action" href={routeToHash({ name: 'new' })}>
+          + {t('nav.new')}
+        </a>
+      </section>
+    )
+  }
 
   return (
     <div className="kd-spread">
@@ -142,8 +155,6 @@ export function ListScreen() {
         ) : (
           <p className="kd-none">{t('list.none')}</p>
         )}
-
-        <p className="kd-demo-note">{t('list.demo')}</p>
       </section>
 
       {recipes.length > 0 && (

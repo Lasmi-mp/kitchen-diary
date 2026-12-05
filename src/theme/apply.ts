@@ -32,7 +32,7 @@ function isThemeId(value: string | null): value is ThemeId {
 }
 
 export function resolveTheme(id: ThemeId, prefersDark: boolean): ThemeName {
-  if (id === 'system') return prefersDark ? 'night' : 'cream'
+  if (id === 'system') return prefersDark ? 'ink' : 'paper'
   return id
 }
 
