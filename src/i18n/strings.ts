@@ -1,3 +1,15 @@
+import { STORAGE_STRINGS } from './parts/storage';
+import { RICHTEXT_STRINGS } from './parts/richtext';
+import { SCALE_STRINGS } from './parts/scale';
+import { PHOTOS_STRINGS } from './parts/photos';
+import { CATEGORIES_STRINGS } from './parts/categories';
+import { SEARCH_STRINGS } from './parts/search';
+import { NUTRITION_STRINGS } from './parts/nutrition';
+import { BACKUP_STRINGS } from './parts/backup';
+import { SHARE_STRINGS } from './parts/share';
+import { SYNC_STRINGS } from './parts/sync';
+import { COOKING_STRINGS } from './parts/cooking';
+
 export const STRINGS = {
   'app.name': ['Kitchen Diary', 'Kitchen Diary'],
   'nav.recipes': ['Recipes', 'Рецепти'],
@@ -82,6 +94,17 @@ export const STRINGS = {
   ],
   'pwa.update.action': ['Update', 'Оновити'],
   'pwa.update.later': ['Later', 'Пізніше'],
+  ...STORAGE_STRINGS,
+  ...RICHTEXT_STRINGS,
+  ...SCALE_STRINGS,
+  ...PHOTOS_STRINGS,
+  ...CATEGORIES_STRINGS,
+  ...SEARCH_STRINGS,
+  ...NUTRITION_STRINGS,
+  ...BACKUP_STRINGS,
+  ...SHARE_STRINGS,
+  ...SYNC_STRINGS,
+  ...COOKING_STRINGS,
 } as const satisfies Record<string, readonly [en: string, uk: string]>;
 
 export type StringKey = keyof typeof STRINGS;
