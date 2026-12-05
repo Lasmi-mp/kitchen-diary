@@ -8,12 +8,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   useLang()
   return (
     <div className="kd-shell">
+      <header className="kd-head">
+        <p className="kd-brand">{t('app.title')}</p>
+      </header>
       <nav className="kd-nav" aria-label={t('nav.label')}>
-        <p className="kd-brand">{t('app.name')}</p>
-        <a className="kd-new" href={routeToHash({ name: 'new' })}>
-          <span className="kd-new-plus" aria-hidden="true">+</span>
-          <span className="kd-new-label">{t('nav.new')}</span>
-        </a>
         <ul className="kd-nav-list">
           {NAV_ITEMS.map((item) => (
             <li key={item.route.name}>
@@ -28,6 +26,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             </li>
           ))}
         </ul>
+        <a className="kd-new" href={routeToHash({ name: 'new' })}>
+          <span className="kd-new-plus" aria-hidden="true">+</span>
+          <span className="kd-new-label">{t('nav.new')}</span>
+        </a>
       </nav>
       <main className="kd-main">
         <div className="kd-content">{children}</div>

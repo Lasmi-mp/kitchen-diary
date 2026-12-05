@@ -1,0 +1,247 @@
+.kd-spread {
+  display: flex;
+  gap: 0;
+}
+
+.kd-page {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The right-hand page with a recipe appears only when there is room for a spread */
+.kd-page-preview {
+  display: none;
+}
+
+.kd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Search with the category filter built in */
+.kd-searchbox {
+  position: relative;
+}
+
+.kd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-bottom: 2px solid var(--kd-text);
+}
+
+.kd-search-icon {
+  display: inline-flex;
+  color: var(--kd-text);
+}
+
+.kd-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-text);
+}
+
+.kd-search-input::placeholder {
+  color: var(--kd-text-muted);
+  opacity: 1;
+}
+
+.kd-cat-button {
+  flex: none;
+  max-width: 55%;
+  min-height: 40px;
+  padding: 0 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-cat-button[data-active] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+}
+
+.kd-cat-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  padding: 8px;
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-text);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-cat-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kd-radius-s);
+  cursor: pointer;
+}
+
+.kd-cat-option:hover,
+.kd-cat-option[aria-selected='true'] {
+  background: var(--kd-surface-2);
+}
+
+.kd-cat-option[aria-selected='true'] {
+  color: var(--kd-accent);
+}
+
+.kd-cat-count {
+  font-weight: 400;
+  color: var(--kd-text-muted);
+}
+
+.kd-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.kd-suggest-chip,
+.kd-clear {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-suggest-chip {
+  min-height: 44px;
+}
+
+.kd-toc-label {
+  min-height: 72px;
+  gap: 12px;
+  align-items: center;
+  padding-top: 20px;
+}
+
+.kd-clear {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.kd-toc {
+  list-style: none;
+  font-family: var(--kd-font-heading);
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.kd-toc-row {
+  display: flex;
+  align-items: last baseline;
+  gap: 12px;
+  min-height: 72px;
+  padding-top: 36px;
+  color: var(--kd-text);
+  text-decoration: none;
+}
+
+.kd-toc-row:hover {
+  color: var(--kd-accent);
+}
+
+.kd-toc-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kd-toc-dots {
+  flex: 1;
+  min-width: 16px;
+  border-bottom: 2px dotted var(--kd-text-muted);
+  transform: translateY(-7px);
+}
+
+.kd-toc-time {
+  flex: none;
+}
+
+.kd-none,
+.kd-demo-note {
+  padding-top: 20px;
+  color: var(--kd-text-muted);
+}
+
+.kd-demo-note {
+  font-size: 0.875rem;
+}
+
+/* Phone: the button shows only the chosen category, the word "Category" stays for screen readers */
+@media (max-width: 599px) {
+  .kd-cat-prefix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 600px) {
+  .kd-toc-row {
+    min-height: 36px;
+    padding-top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kd-spread {
+    gap: 44px;
+  }
+
+  .kd-page-preview {
+    display: block;
+    padding-left: 44px;
+    border-left: 2px solid var(--kd-border);
+  }
+}

@@ -25,7 +25,8 @@ export interface Tokens {
   fontBody: string
 }
 
-const FONT_STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+const FONT_BODY = "'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+const FONT_HEADING = "'Caveat', 'Segoe Script', 'Comic Sans MS', cursive"
 
 interface Palette {
   base: 'light' | 'dark'
@@ -39,30 +40,34 @@ interface Palette {
   success: string
   danger: string
   shadow: string
+  border?: string
+  patternColor?: string
+  patternOpacity?: number
 }
 
 function make(p: Palette): Tokens {
   return {
     ...p,
-    border: p.surface2,
-    patternColor: p.accent,
-    patternOpacity: 0.06,
+    border: p.border ?? p.surface2,
+    patternColor: p.patternColor ?? p.accent,
+    patternOpacity: p.patternOpacity ?? 0.3,
     radiusS: '8px',
     radiusM: '14px',
     radiusL: '22px',
-    fontHeading: FONT_STACK,
-    fontBody: FONT_STACK,
+    fontHeading: FONT_HEADING,
+    fontBody: FONT_BODY,
   }
 }
 
 const LIGHT_SHADOW = '0 2px 8px rgba(60, 30, 40, 0.12)'
 const DARK_SHADOW = '0 2px 8px rgba(0, 0, 0, 0.4)'
 
-// Provisional colours: stage 0 (design) will replace them. Token names and theme ids are final.
+// rose is the approved "notebook" design; the other four are still provisional recolours of it.
 export const THEMES: Record<ThemeName, Tokens> = {
   rose: make({
-    base: 'light', bg: '#FFF1F4', surface: '#FFF9FA', surface2: '#FFE3EA', text: '#4A1F2B',
-    textMuted: '#8A5A66', accent: '#C9356A', onAccent: '#FFFFFF',
+    base: 'light', bg: '#FFE6EF', surface: '#FFFDF6', surface2: '#F9DCE7', text: '#2B2A33',
+    textMuted: '#5E5763', accent: '#B02A5B', onAccent: '#FFFFFF',
+    border: '#D3DEEA', patternColor: '#E0789F', patternOpacity: 1,
     success: '#2E7D4F', danger: '#B3261E', shadow: LIGHT_SHADOW,
   }),
   cherry: make({

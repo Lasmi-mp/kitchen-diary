@@ -7,8 +7,8 @@ const go = (hash: string) => act(() => { location.hash = hash; window.dispatchEv
 
 test('типово показує список і три пункти навігації', () => {
   render(<App />);
-  expect(screen.getByRole('main')).toHaveTextContent(/no recipes yet/i);
-  expect(screen.getAllByRole('link', { name: /recipes|categories|settings/i })).toHaveLength(3);
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 8');
+  expect(screen.getAllByRole('link', { name: /^(recipes|categories|settings)$/i })).toHaveLength(3);
 });
 
 test('навігація має доступну назву обома мовами', () => {
@@ -40,7 +40,7 @@ test('перехід за адресою міняє екран і познача
 test('невідома адреса показує список', () => {
   render(<App />);
   go('#/nothing-here');
-  expect(screen.getByRole('main')).toHaveTextContent(/no recipes yet/i);
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 8');
 });
 
 test('перемикач мови міняє тексти навігації', () => {
@@ -57,4 +57,50 @@ test('вибір теми застосовує її', () => {
   fireEvent.click(screen.getByRole('button', { name: /lavender/i }));
   expect(document.documentElement.dataset.theme).toBe('lavender');
   expect(screen.getByRole('button', { name: /lavender/i })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('категорію обирають у полі пошуку, і список звужується', () => {
+  render(<App />);
+  const filter = screen.getByRole('button', { name: /category:s*all/i });
+  expect(filter).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(filter);
+  const list = screen.getByRole('listbox', { name: 'Choose a category' });
+  expect(within(list).getAllByRole('option')).toHaveLength(11);
+  fireEvent.click(within(list).getByRole('option', { name: /soups/i }));
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 2');
+  expect(screen.getByRole('link', { name: /borshch/i })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /syrnyky/i })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /clear the category filter/i }));
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 8');
+});
+
+test('перелік категорій закривається клавішею Escape', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /category:s*all/i }));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});
+
+test('пошук шукає в назвах та інгредієнтах і пропонує категорію як швидкий фільтр', () => {
+  render(<App />);
+  const input = screen.getByRole('searchbox', { name: 'Search recipes' });
+  fireEvent.change(input, { target: { value: 'garlic' } });
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 2');
+  fireEvent.change(input, { target: { value: 'zzz' } });
+  expect(screen.getByRole('main')).toHaveTextContent(/nothing found/i);
+  fireEvent.change(input, { target: { value: 'bak' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Category: Baking' }));
+  expect(input).toHaveValue('');
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 1');
+});
+
+test('рядок змісту веде на сторінку рецепта, невідомий рецепт має пояснення', () => {
+  render(<App />);
+  expect(screen.getByRole('link', { name: /deruny/i })).toHaveAttribute('href', '#/recipe/deruny');
+  go('#/recipe/deruny');
+  expect(screen.getByRole('heading', { level: 1, name: 'Deruny with sour cream' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /potatoes/i })).toBeInTheDocument();
+  go('#/recipe/no-such');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/not in the diary/i);
 });

@@ -14,8 +14,8 @@ export default defineConfig({
         start_url: '/kitchen-diary/',
         scope: '/kitchen-diary/',
         display: 'standalone',
-        background_color: '#FFF1F4',
-        theme_color: '#FFF1F4',
+        background_color: '#FFE6EF',
+        theme_color: '#FFE6EF',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

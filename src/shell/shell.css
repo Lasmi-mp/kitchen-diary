@@ -1,14 +1,27 @@
 .kd-shell {
   min-height: 100vh;
   min-height: 100dvh;
+  padding: 16px 12px 0;
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+
+.kd-head {
+  display: flex;
+  padding: 0 8px 12px;
 }
 
 .kd-brand {
-  display: none;
   margin: 0;
+  padding: 0 14px;
   font-family: var(--kd-font-heading);
-  font-size: 1.375rem;
-  color: var(--kd-text);
+  font-size: 2.25rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-bg);
+  border-radius: var(--kd-radius-l);
 }
 
 .kd-nav a {
@@ -23,27 +36,18 @@
   display: flex;
 }
 
-.kd-nav-list li {
-  flex: 1;
-  min-width: 0;
-}
-
 .kd-nav-link {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 8px;
   min-width: 44px;
-  min-height: 56px;
-  padding: 6px 4px;
-  font-size: 0.75rem;
-  border-radius: var(--kd-radius-m);
+  min-height: 48px;
+  font-weight: 700;
 }
 
 .kd-nav-link[aria-current='page'] {
   color: var(--kd-accent);
-  font-weight: 600;
 }
 
 .kd-nav-icon {
@@ -62,12 +66,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 56px;
-  min-height: 56px;
+  min-width: 60px;
+  min-height: 60px;
   background: var(--kd-accent);
-  color: var(--kd-on-accent);
   border-radius: 50%;
   box-shadow: var(--kd-shadow);
+  font-weight: 700;
+  transform: rotate(-4deg);
 }
 
 .kd-nav .kd-new {
@@ -88,19 +93,43 @@
   white-space: nowrap;
 }
 
+/* The notebook page */
 .kd-main {
+  position: relative;
   min-width: 0;
+  background: var(--kd-surface);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-main::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  border-left: 2px solid var(--kd-accent);
+  opacity: 0.3;
+  pointer-events: none;
 }
 
 .kd-content {
-  padding: 16px;
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
+  padding: 20px 16px 28px 36px;
   overflow-wrap: anywhere;
+}
+
+/* Ruled lines: every child row is a multiple of 36px tall */
+.kd-ruled {
+  line-height: 36px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, var(--kd-border) 35px 36px);
 }
 
 /* Phone: bottom bar */
 @media (max-width: 599px) {
+  .kd-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
   .kd-nav {
     position: fixed;
     left: 0;
@@ -114,80 +143,78 @@
     padding-right: env(safe-area-inset-right);
   }
 
-  .kd-new {
-    position: absolute;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: calc(100% + 16px);
+  .kd-nav-list li {
+    flex: 1;
+    min-width: 0;
   }
 
-  .kd-main {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  .kd-nav-link {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 60px;
+    padding: 6px 4px;
+    font-size: 0.75rem;
+  }
+
+  .kd-new {
+    position: absolute;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(100% + 16px);
   }
 }
 
-/* Tablet: rail */
-@media (min-width: 600px) and (max-width: 1023px) {
+/* Tablet and wide: notebook with index tabs on top */
+@media (min-width: 600px) {
+  .kd-shell {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+  }
+
+  .kd-head {
+    padding: 0 20px 10px 8px;
+  }
+
   .kd-nav {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 88px;
-    z-index: 10;
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     gap: 16px;
-    padding: 16px 4px;
-    padding-top: max(16px, env(safe-area-inset-top));
-    padding-left: max(4px, env(safe-area-inset-left));
-    background: var(--kd-surface);
-    border-right: 1px solid var(--kd-border);
+    padding-right: 20px;
   }
 
   .kd-nav-list {
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
+    gap: 6px;
   }
 
-  .kd-main {
-    margin-left: 88px;
+  .kd-nav-link {
+    padding: 0 18px;
+    background: var(--kd-surface-2);
+    border-radius: var(--kd-radius-m) var(--kd-radius-m) 0 0;
   }
-}
 
-/* Wide: sidebar */
-@media (min-width: 1024px) {
-  .kd-nav {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 260px;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 24px 16px;
-    padding-top: max(24px, env(safe-area-inset-top));
-    padding-left: max(16px, env(safe-area-inset-left));
+  .kd-nav-link[aria-current='page'] {
+    min-height: 56px;
     background: var(--kd-surface);
-    border-right: 1px solid var(--kd-border);
   }
 
-  .kd-brand {
-    display: block;
-    padding: 0 8px;
+  .kd-nav-icon {
+    display: none;
   }
 
   .kd-new {
-    border-radius: var(--kd-radius-m);
-    padding: 0 16px;
-    font-weight: 600;
+    margin-left: auto;
+    margin-bottom: 10px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: var(--kd-radius-l);
+    transform: rotate(-1.5deg);
   }
 
   .kd-new-plus {
-    display: none;
+    font-size: 1.25rem;
   }
 
   .kd-new-label {
@@ -198,30 +225,21 @@
     clip-path: none;
   }
 
-  .kd-nav-list {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .kd-nav-link {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 48px;
-    padding: 8px 12px;
-    font-size: 1rem;
-  }
-
-  .kd-nav-link[aria-current='page'] {
-    background: var(--kd-surface-2);
-  }
-
   .kd-main {
-    margin-left: 260px;
+    grid-column: 1 / -1;
+  }
+
+  .kd-main::before {
+    left: 40px;
   }
 
   .kd-content {
-    max-width: 1100px;
-    padding: 32px;
+    padding: 32px 36px 40px 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kd-shell {
+    padding: 32px 40px 56px;
   }
 }
