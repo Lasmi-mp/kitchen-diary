@@ -1,3 +1,4 @@
+import { WhatsNew } from './WhatsNew'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { t, useLang } from '../i18n'
 import { categoryName, suggestCategories, useLibrary, type Recipe } from '../data/library'
@@ -137,6 +138,7 @@ export function ListScreen({ query = '' }: { query?: string }) {
         <a className="kd-empty-action" href={routeToHash({ name: 'new' })}>
           + {t('nav.new')}
         </a>
+        <WhatsNew open />
       </section>
     )
   }
@@ -148,6 +150,7 @@ export function ListScreen({ query = '' }: { query?: string }) {
     <div className="kd-spread">
       <section className="kd-page" aria-label={t('nav.recipes')}>
         <h1 className="kd-visually-hidden">{t('nav.recipes')}</h1>
+        <WhatsNew />
         <div className="kd-searchbox" ref={boxRef}>
           <div className="kd-search" role="search">
             <span className="kd-search-icon" dangerouslySetInnerHTML={{ __html: SEARCH_ICON }} />

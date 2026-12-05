@@ -1,0 +1,68 @@
+/* A note pinned to the contents page: what the diary can do. Gone after "Got it". */
+.kd-tour {
+  margin-bottom: 20px;
+  padding: 4px 18px;
+  background: var(--kd-surface-2);
+  border: 2px dashed var(--kd-accent);
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-tour-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: var(--kd-font-heading);
+  font-size: 1.625rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--kd-accent);
+  cursor: pointer;
+  list-style: none;
+}
+
+.kd-tour-title::-webkit-details-marker {
+  display: none;
+}
+
+.kd-tour-title::after {
+  content: '▾';
+  margin-left: auto;
+  font-family: var(--kd-font-body, inherit);
+  font-size: 1.25rem;
+}
+
+.kd-tour[open] > .kd-tour-title::after {
+  content: '▴';
+}
+
+.kd-tour-list {
+  margin: 0;
+  padding-left: 1.2em;
+  max-width: 62ch;
+}
+
+.kd-tour-list li {
+  padding: 2px 0;
+}
+
+.kd-tour-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--kd-accent);
+}
+
+.kd-tour-close {
+  margin: 8px 0 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}

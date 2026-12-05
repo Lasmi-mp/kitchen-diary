@@ -11,9 +11,11 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 12px 16px;
-  background: var(--kd-surface);
-  color: var(--kd-text);
-  border: 1px solid var(--kd-border);
+  /* Painted in the accent colour: on paper-coloured it was too easy to overlook */
+  background: var(--kd-accent);
+  color: var(--kd-on-accent);
+  font-weight: 700;
+  border: 2px solid var(--kd-on-accent);
   border-radius: var(--kd-radius-m);
   box-shadow: var(--kd-shadow);
 }
@@ -33,17 +35,18 @@
   min-height: 44px;
   padding: 0 16px;
   font: inherit;
-  color: var(--kd-text);
+  color: var(--kd-on-accent);
   background: transparent;
-  border: 1px solid var(--kd-border);
+  border: 2px solid var(--kd-on-accent);
+  font-weight: 700;
   border-radius: var(--kd-radius-m);
   cursor: pointer;
 }
 
 .kd-update-primary {
-  color: var(--kd-on-accent);
-  background: var(--kd-accent);
-  border-color: var(--kd-accent);
+  color: var(--kd-accent);
+  background: var(--kd-on-accent);
+  border-color: var(--kd-on-accent);
 }
 
 /* Tablet and wide: no bottom bar, card in the bottom-right corner */

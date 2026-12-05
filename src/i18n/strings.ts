@@ -92,8 +92,8 @@ export const STRINGS = {
   'theme.paper': ['Black on white', 'Чорно-біла'],
   'theme.ink': ['White on black', 'Біло-чорна'],
   'pwa.update.text': [
-    'A new version is available.',
-    'Доступна нова версія.',
+    'A new version of Kitchen Diary is ready. Press “Update” to see what changed; your recipes stay where they are.',
+    'Вийшла нова версія Kitchen Diary. Натисніть «Оновити», щоб побачити зміни; ваші рецепти лишаться на місці.',
   ],
   'pwa.update.action': ['Update', 'Оновити'],
   'pwa.update.later': ['Later', 'Пізніше'],
