@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
 import type { Draft, Recipe, StoredImage } from './model'
 import { normalizeCategoriesRecord, normalizeRecipe, type CategoriesRecord } from './normalize'
+import { FIRST_RUN_KEY } from './settings-values'
 
 // The diary on this device (architecture §4.1).
 //   v1 (stage 1): recipes, meta{categories}
@@ -10,6 +11,7 @@ export const DB_VERSION = 2
 
 /** Key of the single `meta` record that holds the categories, in screen order. */
 export const CATEGORIES_KEY = 'categories'
+export { DEVICE_PREFIX, FIRST_RUN_KEY, SETTINGS_KEY } from './settings-values'
 
 export type { CategoriesRecord }
 
@@ -68,7 +70,9 @@ export async function openDatabase(handlers: OpenHandlers = {}): Promise<Kitchen
         upgradingFrom = oldVersion
         if (oldVersion < 1) {
           database.createObjectStore('recipes', { keyPath: 'id' })
-          database.createObjectStore('meta')
+          const meta = database.createObjectStore('meta')
+          // A brand-new diary: the library creates the starting categories once (and removes this).
+          meta.put(true, FIRST_RUN_KEY).catch(() => {})
         }
         if (oldVersion < 2) {
           const images = database.createObjectStore('images', { keyPath: 'id' })

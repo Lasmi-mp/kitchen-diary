@@ -106,7 +106,7 @@ afterEach(async () => {
 test('база v1 переходить на v2: кожен рецепт і категорія на місці, з правильними полями', async () => {
   await createV1Database(V1_RECIPES, V1_CATEGORIES);
   const before = Date.now();
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
 
   expect(allRecipes().map((item) => item.id)).toEqual(['kvas', 'borshch', 'deruny']); // by created; 0 comes first
   const borshch = findRecipe('borshch')!;
@@ -162,10 +162,10 @@ test('база v1 переходить на v2: кожен рецепт і ка�
 
 test('після переходу повторні запуски нічого не міняють і не дублюють', async () => {
   await createV1Database(V1_RECIPES, V1_CATEGORIES);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   const first = await rawDatabase();
-  await initLibrary();
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
+  await initLibrary({ defaultCategories: false });
   const again = await rawDatabase();
   expect(again.recipes).toEqual(first.recipes);
   expect(again.categories).toEqual(first.categories);
@@ -174,15 +174,15 @@ test('після переходу повторні запуски нічого �
 
 test('після переходу рецепт редагується й зберігається як звичайно', async () => {
   await createV1Database(V1_RECIPES, V1_CATEGORIES);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   saveRecipe({ id: 'borshch', title: 'Red borshch' }, 'Soups');
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(findRecipe('borshch')).toMatchObject({ title: 'Red borshch', categoryIds: ['soups'], favorite: true, taste: 5, plainText: expect.stringContaining('beetroot') });
 });
 
 test('база v1 без категорій і без рецептів відкривається', async () => {
   await createV1Database([], null);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes()).toEqual([]);
   expect(allCategories()).toEqual([]);
   const raw = await rawDatabase();
@@ -194,7 +194,7 @@ test('дивні записи бази v1 не губляться під час 
   const odd = { id: 'odd', title: 42, ingredients: 'none', method: null };
   const unreadable = { id: 7, title: 'A number for an id' };
   await createV1Database([...V1_RECIPES, odd, unreadable], V1_CATEGORIES);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(findRecipe('odd')).toMatchObject({ title: '', ingredients: [], plainText: '' });
   expect(allRecipes()).toHaveLength(4);
   // A record the app cannot read is not shown, but it stays in the database untouched.
@@ -206,7 +206,7 @@ test('дивні записи бази v1 не губляться під час 
 test('старий запис у localStorage переходить у базу v2 з тими самими даними', async () => {
   const raw = JSON.stringify({ recipes: V1_RECIPES, categories: V1_CATEGORIES.items });
   localStorage.setItem('kd.library', raw);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
 
   expect(allRecipes().map((item) => item.id).sort()).toEqual(['borshch', 'deruny', 'kvas']);
   const borshch = findRecipe('borshch')!;
@@ -232,7 +232,7 @@ test('без IndexedDB старий запис читається у v2 і пе�
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('indexedDB', undefined);
   localStorage.setItem('kd.library', JSON.stringify({ recipes: V1_RECIPES, categories: V1_CATEGORIES.items }));
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(findRecipe('borshch')).toMatchObject({ categoryIds: ['soups'], plainText: expect.stringContaining('beans'), favorite: true });
   expect(allCategories()[0]).toEqual({ id: 'soups', name: 'Soups', emoji: '' });
 
@@ -243,13 +243,13 @@ test('без IndexedDB старий запис читається у v2 і пе�
   expect(stored.categories).toHaveLength(3);
   expect(stored.categoriesDirty).toBe(true);
 
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes()).toHaveLength(4);
   expect(findRecipe('borshch')).toMatchObject({ favorite: true, difficulty: 4, taste: 5, categoryIds: ['soups'] });
 
   // When IndexedDB comes back, the v2 record moves into the database like the stage 1 one did.
   vi.stubGlobal('indexedDB', new IDBFactory());
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes()).toHaveLength(4);
   expect(findRecipe('new')).toMatchObject({ title: 'New', schemaVersion: 2 });
   expect(allCategories().map((item) => item.name)).toEqual(['Soups', 'Drinks', 'Baking']);
@@ -269,7 +269,7 @@ describe('коли базою користуватися не можна', () =>
   test('база заблокована іншою вкладкою: initLibrary не чекає вічно, зошит не вдає порожнього й нікуди не пише', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const old = await holdV1();
-    await initLibrary({ blockedAfterMs: 30 });
+    await initLibrary({ defaultCategories: false, blockedAfterMs: 30 });
     expect(getStorageStatus()).toBe('blocked');
     expect(allRecipes()).toEqual([]);
     const { written } = writeRecipe({ id: 'x', title: 'Written while blocked' });
@@ -287,7 +287,7 @@ describe('коли базою користуватися не можна', () =>
 
   test('інша вкладка відкрила новішу версію: зʼєднання закривається, видима вкладка перезавантажується', async () => {
     const reload = vi.fn();
-    await initLibrary({ reload });
+    await initLibrary({ defaultCategories: false, reload });
     saveRecipe({ id: 'a', title: 'Before' });
     await whenSaved();
     const newer = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -304,7 +304,7 @@ describe('коли базою користуватися не можна', () =>
 
   test('схована вкладка перезавантажується, коли її знову покажуть', async () => {
     const reload = vi.fn();
-    await initLibrary({ reload });
+    await initLibrary({ defaultCategories: false, reload });
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const newer = await new Promise<IDBDatabase>((resolve) => {
       const request = indexedDB.open(DB_NAME, 3);
@@ -324,14 +324,14 @@ describe('коли базою користуватися не можна', () =>
     const update = vi.spyOn(IDBCursor.prototype, 'update').mockImplementation(() => {
       throw new Error('quota');
     });
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(getStorageStatus()).toBe('broken');
     expect(allRecipes()).toEqual([]);
     await expect(writeRecipe({ id: 'x', title: 'X' }).written).rejects.toThrow();
     expect(localStorage.getItem('kd.library')).toBeNull();
 
     update.mockRestore();
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(getStorageStatus()).toBe('ready');
     expect(allRecipes()).toHaveLength(3);
   });
@@ -340,7 +340,7 @@ describe('коли базою користуватися не можна', () =>
     vi.spyOn(console, 'error').mockImplementation(() => {});
     localStorage.setItem('kd.library.backup', '{"recipes":[],"categories":[]}');
     vi.stubGlobal('indexedDB', { open() { throw new Error('denied'); } });
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(getStorageStatus()).toBe('broken');
     await expect(writeRecipe({ id: 'x', title: 'X' }).written).rejects.toThrow();
     expect(localStorage.getItem('kd.library')).toBeNull();
@@ -349,7 +349,7 @@ describe('коли базою користуватися не можна', () =>
 
 describe('злиття зі старим записом і копії', () => {
   test('для однакового id перемагає новіший updated, рецепт stage 1 без updated базу не перезаписує', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe({ id: 'a', title: 'A in the database' });
     saveRecipe({ id: 'b', title: 'B in the database' });
     saveRecipe({ id: 'c', title: 'C in the database' });
@@ -364,11 +364,11 @@ describe('злиття зі старим записом і копії', () => {
       ],
       categories: [],
     }));
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(findRecipe('a')?.title).toBe('A newer in localStorage');
     expect(findRecipe('b')?.title).toBe('B in the database');
     expect(findRecipe('c')?.title).toBe('C in the database');
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(findRecipe('a')?.title).toBe('A newer in localStorage');
   });
 
@@ -376,18 +376,18 @@ describe('злиття зі старим записом і копії', () => {
     localStorage.setItem('kd.library.backup', 'an older copy');
     const first = JSON.stringify({ recipes: [V1_RECIPES[0]], categories: [] });
     localStorage.setItem('kd.library', first);
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(localStorage.getItem('kd.library.backup')).toBe('an older copy');
     expect(localStorage.getItem('kd.library.backup.2')).toBe(first);
 
     localStorage.setItem('kd.library', first); // the same text again (another old tab wrote it back)
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(localStorage.getItem('kd.library.backup.3')).toBeNull();
     expect(localStorage.getItem('kd.library')).toBeNull();
 
     const second = JSON.stringify({ recipes: [V1_RECIPES[1]], categories: [] });
     localStorage.setItem('kd.library', second);
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(localStorage.getItem('kd.library.backup.3')).toBe(second);
     expect(localStorage.getItem('kd.library.backup')).toBe('an older copy');
   });

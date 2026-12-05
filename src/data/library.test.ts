@@ -47,7 +47,7 @@ const byId = <T extends { id: string }>(items: readonly T[]) => [...items].sort(
 /** Waits for every write, then loads everything back from storage as a fresh start would. */
 async function restart() {
   await whenSaved();
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
 }
 
 beforeEach(() => {
@@ -66,7 +66,7 @@ test('міграція: рецепти й категорії переходят�
     categories: [{ id: 'soups', name: 'Soups' }],
   });
   localStorage.setItem(LEGACY, raw);
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
 
   expect(byId(allRecipes()).map((item) => item.id)).toEqual(['a', 'b']);
   expect(findRecipe('a')).toMatchObject({ categoryIds: ['soups'], favorite: false, difficulty: null, taste: null, schemaVersion: 2 });
@@ -81,16 +81,16 @@ test('міграція: рецепти й категорії переходят�
 
 test('повторний запуск нічого не ламає й не дублює', async () => {
   localStorage.setItem(LEGACY, JSON.stringify({ recipes: [legacyRecipe('a')], categories: [{ id: 'c', name: 'C' }] }));
-  await initLibrary();
-  await initLibrary();
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
+  await initLibrary({ defaultCategories: false });
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes()).toHaveLength(1);
   expect(allCategories()).toHaveLength(1);
   expect(localStorage.getItem(BACKUP)).not.toBeNull();
 });
 
 test('запис у базі не перезаписується старим записом з тим самим id', async () => {
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   saveRecipe(draft('a', 'From the database'), 'Soups');
   await whenSaved();
   const soups = allCategories()[0];
@@ -99,7 +99,7 @@ test('запис у базі не перезаписується старим з
     recipes: [legacyRecipe('a', { title: 'From localStorage' }), legacyRecipe('b')],
     categories: [{ id: soups.id, name: 'Renamed' }, { id: 'new', name: 'New' }],
   }));
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
 
   expect(findRecipe('a')?.title).toBe('From the database');
   expect(findRecipe('b')).toBeDefined();
@@ -110,14 +110,14 @@ test('запис у базі не перезаписується старим з
 test('пошкоджений JSON лишається на місці й не читається', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   localStorage.setItem(LEGACY, '{"recipes": [');
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes()).toEqual([]);
   expect(localStorage.getItem(LEGACY)).toBe('{"recipes": [');
   expect(localStorage.getItem(BACKUP)).toBeNull();
 });
 
 test('збереження, видалення й patchRecipe переживають перезапуск', async () => {
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   saveRecipe(draft('a'), '');
   saveRecipe(draft('b'), '');
   saveRecipe(draft('c'), '');
@@ -138,7 +138,7 @@ test('збереження, видалення й patchRecipe переживаю
 });
 
 test('категорії, створені під час збереження, переживають перезапуск', async () => {
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   saveRecipe(draft('a'), 'Soups');
   saveRecipe(draft('b'), 'soups ');
   saveRecipe(draft('c'), 'Baking');
@@ -151,7 +151,7 @@ test('категорії, створені під час збереження, �
 });
 
 test('невдалий запис не заважає наступним', async () => {
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
     throw new Error('quota');
@@ -161,7 +161,7 @@ test('невдалий запис не заважає наступним', async
   await whenSaved();
   expect(error).toHaveBeenCalled();
 
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes().map((item) => item.id)).toEqual(['kept']);
 });
 
@@ -169,7 +169,7 @@ test('без IndexedDB зошит лишається в localStorage, як ра�
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('indexedDB', undefined);
   localStorage.setItem(LEGACY, JSON.stringify({ recipes: [legacyRecipe('a')], categories: [] }));
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(findRecipe('a')).toMatchObject({ favorite: false, difficulty: null, taste: null });
 
   saveRecipe(draft('b'), 'Soups');
@@ -188,7 +188,7 @@ test('після відкриття бази просимо постійне с�
   const persist = vi.fn().mockRejectedValue(new Error('denied'));
   Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist } });
   try {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(persist).toHaveBeenCalledTimes(1);
   } finally {
     Reflect.deleteProperty(navigator, 'storage');
@@ -211,7 +211,7 @@ test('міграція відкидає неправильні оцінки', as
     recipes: [legacyRecipe('a', { difficulty: 0, taste: 6 }), legacyRecipe('b', { difficulty: 2.5, taste: '3' }), legacyRecipe('c', { difficulty: 2, taste: 4 })],
     categories: [],
   }));
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   await restart();
   expect(findRecipe('a')).toMatchObject({ difficulty: null, taste: null });
   expect(findRecipe('b')).toMatchObject({ difficulty: null, taste: null });
@@ -221,19 +221,19 @@ test('міграція відкидає неправильні оцінки', as
 test('порядок рецептів зберігається після перезапуску й перенесення', async () => {
   // Ids chosen so that the store's own order (by id) differs from the order of writing.
   localStorage.setItem(LEGACY, JSON.stringify({ recipes: [legacyRecipe('z'), legacyRecipe('m'), legacyRecipe('a')], categories: [] }));
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes().map((item) => item.id)).toEqual(['z', 'm', 'a']);
   saveRecipe(draft('b'), '');
   saveRecipe(draft('m', 'Renamed'), '');
   await whenSaved();
-  await initLibrary();
+  await initLibrary({ defaultCategories: false });
   expect(allRecipes().map((item) => item.id)).toEqual(['z', 'm', 'a', 'b']);
   expect(findRecipe('m')?.title).toBe('Renamed');
 });
 
 describe('v2: запис, похідні поля, категорії', () => {
   test('кожен запис ставить updated = зараз і dirty; похідні поля перераховуються', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
     saveRecipe({ ...draft('a'), ingredients: [{ name: '  Мʼясо  свиняче ', amount: 1, unit: 'kg' }], content: docFromPlainText('Step one\nStep two') }, '');
     expect(findRecipe('a')).toMatchObject({
@@ -251,7 +251,7 @@ describe('v2: запис, похідні поля, категорії', () => {
   });
 
   test('без нового content рецепт зберігає свій документ як є', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     const rich = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bold', marks: [{ type: 'bold' }] }] }] };
     saveRecipe({ ...draft('a'), content: rich });
     saveRecipe({ ...draft('a'), title: 'Renamed' });
@@ -260,7 +260,7 @@ describe('v2: запис, похідні поля, категорії', () => {
   });
 
   test('поле категорії міняє лише першу категорію, решта лишається', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe({ ...draft('a'), categoryIds: ['x', 'y'] });
     saveRecipe(draft('a'), 'Soups');
     const soups = allCategories().find((item) => item.name === 'Soups');
@@ -275,7 +275,7 @@ describe('v2: запис, похідні поля, категорії', () => {
   });
 
   test('запис категорій у meta має вигляд { items, updated, dirty }', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe(draft('a'), 'Soups');
     await whenSaved();
     const db = await openDatabase();
@@ -299,7 +299,7 @@ describe('кошик', () => {
   const DAY = 24 * 60 * 60 * 1000;
 
   test('видалення переносить у кошик, нічого не стираючи; відновлення повертає', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe({ ...draft('a'), ingredients: [{ name: 'Salt', amount: null, unit: 'taste' }], content: docFromPlainText('Cook') }, 'Soups');
     const base = Date.now() + 1000;
     const now = vi.spyOn(Date, 'now').mockReturnValue(base);
@@ -324,7 +324,7 @@ describe('кошик', () => {
   });
 
   test('видалити назавжди: лишається позначка без змісту, зникають фото й чернетка', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe({ ...draft('a', 'Borshch'), ingredients: [{ name: 'Beet', amount: 1, unit: 'pcs' }], content: docFromPlainText('Cook'), imageIds: ['img1'], coverImageId: 'img1', coverThumb: 'data:x', favorite: true }, 'Soups');
     saveRecipe(draft('b'));
     await whenSaved();
@@ -362,7 +362,7 @@ describe('кошик', () => {
   });
 
   test('purgeExpired стирає лише те, що пролежало в кошику довше TRASH_DAYS; initLibrary робить це сам', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() - (TRASH_DAYS + 1) * DAY);
     saveRecipe(draft('old'));
     deleteRecipe('old');
@@ -388,7 +388,7 @@ describe('кошик', () => {
 
 describe('чернетки', () => {
   test('у базі: зберегти, прочитати, прибрати; переживають перезапуск', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(await readDraft(DRAFT_NEW)).toBeUndefined();
     await saveDraft(DRAFT_NEW, { title: 'Soup' });
     await saveDraft('a', { title: 'A' });
@@ -402,7 +402,7 @@ describe('чернетки', () => {
   test('без IndexedDB чернетки лежать у localStorage під kd.draft.<id>', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('indexedDB', undefined);
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     await saveDraft('a', { title: 'A' });
     expect(JSON.parse(localStorage.getItem('kd.draft.a') ?? '{}')).toMatchObject({ recipeId: 'a', content: { title: 'A' } });
     expect((await readDraft('a'))?.content).toEqual({ title: 'A' });
@@ -413,7 +413,7 @@ describe('чернетки', () => {
   });
 
   test('без initLibrary чернетки живуть у памʼяті, setLibrary їх забуває', async () => {
-    // A fresh copy of the module: this one has never been through initLibrary().
+    // A fresh copy of the module: this one has never been through initLibrary({ defaultCategories: false }).
     vi.resetModules();
     const { saveDraft, readDraft, setLibrary } = await import('./library');
     setLibrary([], []);
@@ -456,7 +456,7 @@ describe('нормалізація', () => {
 
 describe('updated ніколи не йде назад', () => {
   test('кожна зміна наявного рецепта: updated = max(зараз, попереднє + 1), dirty = true', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     const clock = vi.spyOn(Date, 'now').mockReturnValue(10_000);
     saveRecipe(draft('a'));
     expect(findRecipe('a')).toMatchObject({ created: 10_000, updated: 10_000 }); // new: just now
@@ -481,7 +481,7 @@ describe('updated ніколи не йде назад', () => {
 
 describe('невдалий запис видно, а памʼять не бреше', () => {
   test('IndexedDB: writeRecipe відхиляється, новий рецепт і нова категорія відкочуються', async () => {
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     saveRecipe(draft('a', 'Stored'), 'Soups');
     await whenSaved();
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -512,7 +512,7 @@ describe('невдалий запис видно, а памʼять не бре�
   test('localStorage: відмова setItem теж видна й відкочується', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('indexedDB', undefined);
-    await initLibrary();
+    await initLibrary({ defaultCategories: false });
     expect(writeRecipe(draft('a')).written).toBeNull();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');

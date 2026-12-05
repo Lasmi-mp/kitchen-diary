@@ -48,17 +48,23 @@ function strings(value: unknown): string[] {
   return [...new Set(value.filter((item): item is string => typeof item === 'string' && item !== ''))]
 }
 
-function tags(value: unknown): string[] {
+export const MAX_TAG_LENGTH = 30
+export const MAX_TAGS = 20
+
+/** Free labels as stored: trimmed, inner spaces collapsed, at most MAX_TAG_LENGTH characters,
+    unique without regard to case (the first spelling wins), at most MAX_TAGS. */
+export function normalizeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
   const out: string[] = []
   for (const item of value) {
     if (typeof item !== 'string') continue
-    const tag = item.trim()
-    const folded = tag.toLowerCase()
+    const tag = [...item.replace(/\s+/g, ' ').trim()].slice(0, MAX_TAG_LENGTH).join('').trim()
+    const folded = tag.toLocaleLowerCase()
     if (!tag || seen.has(folded)) continue
     seen.add(folded)
     out.push(tag)
+    if (out.length === MAX_TAGS) break
   }
   return out
 }
@@ -116,7 +122,7 @@ export function normalizeRecipe(raw: unknown, now: number = Date.now()): Recipe 
       schemaVersion: SCHEMA_VERSION,
       title: typeof raw.title === 'string' ? raw.title : '',
       categoryIds: categoryIds(raw),
-      tags: tags(raw.tags),
+      tags: normalizeTags(raw.tags),
       ingredients: list,
       ingredientKeys: ingredientKeys(list),
       content,
