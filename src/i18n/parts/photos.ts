@@ -11,4 +11,11 @@ export const PHOTOS_STRINGS = {
   'photo.error.tooLarge': ['This picture is too large.', 'Ця картинка завелика.'],
   'photo.error.failed': ['Could not add the picture.', 'Не вдалося додати картинку.'],
   'photo.error.limit': ['A recipe can hold up to {max} pictures.', 'У рецепті може бути до {max} картинок.'],
+  // The cover picture of a recipe
+  'photo.cover': ['Cover picture', 'Обкладинка'],
+  'photo.cover.add': ['Choose a cover picture', 'Обрати обкладинку'],
+  'photo.cover.replace': ['Replace the cover', 'Замінити обкладинку'],
+  'photo.cover.remove': ['Remove the cover', 'Прибрати обкладинку'],
+  'photo.cover.none': ['No cover picture yet', 'Обкладинки поки немає'],
+  'photo.cover.alt': ['Cover picture: {title}', 'Обкладинка: {title}'],
 } as const satisfies Record<string, readonly [en: string, uk: string]>

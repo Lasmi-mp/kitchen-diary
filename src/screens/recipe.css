@@ -277,3 +277,137 @@
 .kd-method {
   white-space: pre-wrap;
 }
+
+/* The cover: the placeholder "taped photo" above, holding a real picture */
+.kd-photo.kd-cover {
+  position: relative;
+  width: min(100% - 16px, 440px);
+  height: auto;
+  margin: 8px auto 16px;
+  padding: 0;
+  transform: rotate(-1.5deg);
+}
+
+.kd-cover-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* A strip of tape over the top edge */
+.kd-photo.kd-cover::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 96px;
+  height: 26px;
+  background: var(--kd-surface-2);
+  opacity: 0.85;
+  box-shadow: var(--kd-shadow);
+  transform: translateX(-50%) rotate(3deg);
+}
+
+@media (max-width: 599px) {
+  .kd-photo.kd-cover {
+    width: calc(100% - 16px);
+    height: auto;
+    transform: rotate(-1deg);
+  }
+}
+
+.kd-recipe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.kd-recipe-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  text-decoration: none;
+  background: var(--kd-surface-2);
+  border-radius: var(--kd-radius-l);
+  overflow-wrap: anywhere;
+}
+
+.kd-recipe-tag:hover {
+  text-decoration: underline;
+}
+
+.kd-recipe-tag:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+/* Cooking mode: a switch above the page and a larger hand on wider lines */
+.kd-cooking-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+.kd-cooking-note {
+  margin: 0;
+  flex: 1 1 16em;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-cooking-note:empty {
+  display: none;
+}
+
+.kd-recipe[data-cooking] :is(.kd-ingredients, .kd-rt-view).kd-ruled {
+  line-height: 48px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 47px, var(--kd-border) 47px 48px);
+}
+
+.kd-recipe[data-cooking] :is(.kd-ingredients, .kd-rt-view) {
+  font-size: 2rem;
+}
+
+.kd-recipe[data-cooking] :is(.kd-ingredient, .kd-ingredient-check, .kd-ingredient-group) {
+  min-height: 48px;
+}
+
+.kd-recipe[data-cooking] .kd-ingredient input[type='checkbox'] {
+  width: 26px;
+  height: 26px;
+}
+
+.kd-recipe[data-cooking] .kd-rt :is(h3, h4) {
+  line-height: 48px;
+}
+
+.kd-recipe[data-cooking] .kd-rt .kd-rt-task > label {
+  height: 48px;
+}
+
+.kd-recipe[data-cooking] .kd-rt hr {
+  height: 48px;
+  background: linear-gradient(to bottom, transparent 22px, var(--kd-text-muted) 22px 24px, transparent 24px);
+}
+
+@media (max-width: 599px) {
+  .kd-recipe[data-cooking] :is(.kd-ingredients, .kd-rt-view) {
+    font-size: 1.75rem;
+  }
+}
+
+/* The share panel opens under the row of buttons, across the whole page */
+.kd-cooking-bar .kd-share:has([role='dialog']) {
+  flex: 1 1 100%;
+  order: 3;
+}

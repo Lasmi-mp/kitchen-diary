@@ -1,0 +1,268 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { setLang } from '../i18n'
+import {
+  DRAFT_NEW,
+  addRecipeImage,
+  allRecipes,
+  collectUnusedImages,
+  findRecipe,
+  readDraft,
+  saveDraft,
+  saveRecipe,
+  setLibrary,
+} from '../data/library'
+import { makeThumbnail } from '../data/image-process'
+import { EditorScreen } from './EditorScreen'
+
+vi.mock('../data/library', async (original) => ({
+  ...(await original<typeof import('../data/library')>()),
+  addRecipeImage: vi.fn(),
+  collectUnusedImages: vi.fn(async () => 0),
+}))
+
+vi.mock('../data/image-process', async (original) => ({
+  ...(await original<typeof import('../data/image-process')>()),
+  makeThumbnail: vi.fn(async () => 'data:image/webp;base64,THUMB'),
+}))
+
+// The real editor (TipTap) has its own tests; this stand-in offers a picture through onAddImage
+// and shows the document it got back.
+vi.mock('../editor/RichTextEditor', async () => {
+  const { docToPlainText } = await import('../domain/doc')
+  type Doc = Parameters<typeof docToPlainText>[0]
+  function RichTextEditor({ value, onChange, onAddImage }: { value: Doc; onChange(doc: Doc): void; onAddImage?: (file: Blob) => Promise<string | null> }) {
+    return (
+      <div>
+        <p data-testid="method">{JSON.stringify(value)}</p>
+        <button
+          type="button"
+          onClick={async () => {
+            const id = await onAddImage?.(new Blob(['x'], { type: 'image/png' }))
+            if (id) onChange({ type: 'doc', content: [{ type: 'image', attrs: { imageId: id } }] } as Doc)
+          }}
+        >
+          Insert picture (test)
+        </button>
+      </div>
+    )
+  }
+  return { RichTextEditor }
+})
+
+const add = vi.mocked(addRecipeImage)
+const collect = vi.mocked(collectUnusedImages)
+const photo = () => new File(['data'], 'photo.jpg', { type: 'image/jpeg' })
+const coverInput = () => screen.getByLabelText('Choose a cover picture', { selector: 'input' })
+
+async function chooseCover() {
+  await act(async () => {
+    fireEvent.change(coverInput(), { target: { files: [photo()] } })
+  })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  location.hash = '#/new'
+  act(() => setLang('en'))
+  setLibrary([], [])
+  add.mockReset()
+  collect.mockClear()
+  vi.mocked(makeThumbnail).mockClear()
+})
+
+describe('cover picture', () => {
+  test('choose, replace and remove; saved with its thumbnail under the id the editor opened with', async () => {
+    add.mockResolvedValueOnce({ id: 'pic1' }).mockResolvedValueOnce({ id: 'pic2' })
+    render(<EditorScreen />)
+    expect(screen.getByText('No cover picture yet')).toBeInTheDocument()
+    await chooseCover()
+    const recipeId = add.mock.calls[0][0]
+    expect(recipeId).toMatch(/^[A-Za-z0-9_-]+$/)
+    expect(makeThumbnail).toHaveBeenCalledTimes(1)
+    // No picture store in tests: the thumbnail stands in for the picture.
+    expect(screen.getByRole('group', { name: 'Cover picture' }).querySelector('img')).toHaveAttribute('src', 'data:image/webp;base64,THUMB')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the cover' }))
+    await chooseCover()
+    expect(add).toHaveBeenLastCalledWith(recipeId, expect.any(File))
+
+    fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Pie' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(findRecipe(recipeId)).toMatchObject({ title: 'Pie', coverImageId: 'pic2', coverThumb: 'data:image/webp;base64,THUMB' })
+    expect(location.hash).toBe(`#/recipe/${recipeId}`)
+  })
+
+  test('removing the cover saves the recipe without it', () => {
+    act(() => saveRecipe({ id: 'pie', title: 'Pie', coverImageId: 'old', coverThumb: 'data:image/webp;base64,OLD' }))
+    render(<EditorScreen id="pie" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the cover' }))
+    expect(screen.getByText('No cover picture yet')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(findRecipe('pie')).toMatchObject({ coverImageId: null, coverThumb: null })
+  })
+
+  test.each([
+    ['limit', 'A recipe can hold up to 20 pictures.'],
+    ['not-image', 'This file is not a picture.'],
+    ['too-large', 'This picture is too large.'],
+    ['failed', 'Could not add the picture.'],
+  ] as const)('a refused cover (%s) is explained and changes nothing', async (error, text) => {
+    add.mockResolvedValueOnce({ error })
+    render(<EditorScreen />)
+    await chooseCover()
+    expect(screen.getByRole('alert')).toHaveTextContent(text)
+    expect(screen.getByText('No cover picture yet')).toBeInTheDocument()
+    expect(makeThumbnail).not.toHaveBeenCalled()
+  })
+})
+
+describe('while a cover is being stored', () => {
+  test('Save and Cancel wait; a result after leaving the editor is let go', async () => {
+    let finishUpload: (value: { id: string }) => void = () => {}
+    add.mockImplementationOnce(() => new Promise((resolve) => (finishUpload = resolve)))
+    const view = render(<EditorScreen />)
+    fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Pie' } })
+    await act(async () => {
+      fireEvent.change(coverInput(), { target: { files: [photo()] } })
+    })
+    const save = screen.getByRole('button', { name: 'Save' })
+    const cancel = screen.getByRole('link', { name: 'Cancel' })
+    expect(save).toBeDisabled()
+    expect(cancel).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.submit(save.closest('form')!)
+    fireEvent.click(cancel)
+    expect(allRecipes()).toEqual([])
+    expect(collect).not.toHaveBeenCalled()
+
+    await act(async () => finishUpload({ id: 'late' }))
+    expect(save).not.toBeDisabled()
+    fireEvent.click(save)
+    expect(allRecipes()[0]).toMatchObject({ title: 'Pie', coverImageId: 'late' })
+
+    // Leaving while a picture is still being stored: the picture is let go, nothing breaks.
+    view.unmount()
+    add.mockImplementationOnce(() => new Promise((resolve) => (finishUpload = resolve)))
+    render(<EditorScreen />)
+    await act(async () => {
+      fireEvent.change(coverInput(), { target: { files: [photo()] } })
+    })
+    const recipeId = add.mock.calls.at(-1)![0]
+    cleanup()
+    await act(async () => finishUpload({ id: 'orphan' }))
+    expect(collect).toHaveBeenLastCalledWith(recipeId)
+  })
+
+  test('a refused cover keeps everything typed', async () => {
+    add.mockResolvedValueOnce({ error: 'too-large' })
+    render(<EditorScreen />)
+    fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Pie' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ingredient 1' }), { target: { value: 'flour' } })
+    await chooseCover()
+    expect(screen.getByRole('alert')).toHaveTextContent('This picture is too large.')
+    expect(screen.getByLabelText('Recipe name')).toHaveValue('Pie')
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('flour')
+    expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled()
+  })
+})
+
+describe('pictures in the method', () => {
+  test('a picture goes in through addRecipeImage; a refusal is explained', async () => {
+    add.mockResolvedValueOnce({ id: 'inText' }).mockResolvedValueOnce({ error: 'limit' })
+    render(<EditorScreen />)
+    const insert = await screen.findByRole('button', { name: 'Insert picture (test)' })
+    await act(async () => {
+      fireEvent.click(insert)
+    })
+    expect(screen.getByTestId('method')).toHaveTextContent('inText')
+    await act(async () => {
+      fireEvent.click(insert)
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('A recipe can hold up to 20 pictures.')
+  })
+})
+
+describe('the id of a new recipe', () => {
+  test('is kept in the draft, comes back with it, and unused pictures go on cancel', async () => {
+    await act(async () => {
+      await saveDraft(DRAFT_NEW, { form: { title: 'Soup', rows: [], coverImageId: 'c1' }, baseUpdated: null, recipeId: 'draftedId' })
+    })
+    add.mockResolvedValue({ id: 'pic' })
+    const view = render(<EditorScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    // The id it opened with was given up: its pictures (none here) are let go.
+    expect(collect).toHaveBeenCalledTimes(1)
+    await chooseCover()
+    expect(add).toHaveBeenCalledWith('draftedId', expect.any(File))
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect(await readDraft(DRAFT_NEW)).toMatchObject({ content: { recipeId: 'draftedId', form: { coverImageId: 'pic' } } })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Cancel' }))
+    })
+    await act(async () => {})
+    expect(collect).toHaveBeenLastCalledWith('draftedId')
+    expect(await readDraft(DRAFT_NEW)).toBeUndefined()
+    expect(allRecipes()).toEqual([])
+    view.unmount()
+  })
+
+  test('discarding an offered draft lets its pictures go but keeps what the form shows', async () => {
+    act(() => saveRecipe({ id: 'pie', title: 'Pie', coverImageId: 'kept' }))
+    await act(async () => {
+      await saveDraft('pie', { form: { title: 'Pie!', rows: [], coverImageId: 'drafted' }, baseUpdated: 1, recipeId: 'pie' })
+    })
+    render(<EditorScreen id="pie" />)
+    await act(async () => {})
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    })
+    expect(collect).toHaveBeenCalledWith('pie', ['kept'])
+  })
+})
+
+describe('ingredient names', () => {
+  test('suggestions from the dictionary: arrows, Enter, Escape; free text stays allowed', () => {
+    render(<EditorScreen />)
+    const field = screen.getByRole('combobox', { name: 'Ingredient 1' })
+    expect(field).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.change(field, { target: { value: 'eg' } })
+    expect(field).toHaveAttribute('aria-expanded', 'true')
+    const list = screen.getByRole('listbox', { name: 'Products from the dictionary' })
+    const options = within(list).getAllByRole('option')
+    expect(options[0]).toHaveTextContent('egg')
+
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(field).toHaveAttribute('aria-activedescendant', options[0].id)
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    fireEvent.keyDown(field, { key: 'ArrowUp' })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(field).toHaveValue('egg')
+    expect(field).toHaveAttribute('aria-expanded', 'false')
+    // Enter on a chosen suggestion did not save the form.
+    expect(allRecipes()).toEqual([])
+
+    fireEvent.change(field, { target: { value: 'egg y' } })
+    expect(field).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(field, { key: 'Escape' })
+    expect(field).toHaveAttribute('aria-expanded', 'false')
+    expect(field).toHaveValue('egg y')
+
+    // A tap takes a suggestion; the name is written in the language of the interface.
+    fireEvent.change(field, { target: { value: 'бор' } })
+    const first = within(screen.getByRole('listbox')).getAllByRole('option')[0]
+    expect(first.textContent).toMatch(/^[a-z ]+$/)
+    fireEvent.click(first)
+    expect(field).toHaveValue(first.textContent)
+  })
+
+  test('Ukrainian names in Ukrainian', () => {
+    act(() => setLang('uk'))
+    render(<EditorScreen />)
+    const field = screen.getByRole('combobox', { name: 'Інгредієнт 1' })
+    fireEvent.change(field, { target: { value: 'яй' } })
+    expect(within(screen.getByRole('listbox', { name: 'Продукти зі словника' })).getAllByRole('option')[0]).toHaveTextContent('яйце')
+  })
+})

@@ -6,23 +6,36 @@ import {
   DRAFT_NEW,
   TRASH_DAYS,
   UNITS,
-  categoryName,
+  addCategory,
+  addRecipeImage,
+  allCategories,
   clearDraft,
+  collectUnusedImages,
   deleteRecipe,
   findRecipe,
+  imageIdsInDoc,
   newId,
+  normalizeTags,
   readDraft,
   saveDraft,
   useLibrary,
   writeRecipe,
+  type Category,
   type Draft,
   type Ingredient,
   type Recipe,
   type RichDoc,
   type Unit,
 } from '../data/library'
+import { displayName, suggestProducts } from '../data/nutrition'
 import { navigate, routeToHash } from '../router/hash'
 import { RatingInput } from '../ui/Rating'
+import { SuggestInput } from '../ui/SuggestInput'
+import { CategoryPicker } from './CategoryPicker'
+import { CoverPicker } from './CoverPicker'
+import { TagsField } from './TagsField'
+import { useCustomProducts } from './custom-products'
+import { photoErrorText, type PhotoError } from './photo-errors'
 import './editor.css'
 
 const RichTextEditor = lazy(() => import('../editor/RichTextEditor').then((module) => ({ default: module.RichTextEditor })))
@@ -42,8 +55,17 @@ interface Row {
 /** Everything the form holds; this is also what a draft keeps. */
 interface FormState {
   title: string
-  /** The name of the recipe's first category; the others are kept as they are. */
-  category: string
+  /** In the order they were chosen; the first one is the one the list shows first. */
+  categoryIds: string[]
+  /** A new category typed but not yet added: added on save. */
+  newCategory: string
+  /** New categories chosen in this editor: created only once the recipe is stored. */
+  newCategories: string[]
+  tags: string[]
+  /** A tag typed but not yet made a chip: added on save. */
+  tagText: string
+  coverImageId: string | null
+  coverThumb: string | null
   minutes: string
   servings: string
   method: RichDoc
@@ -57,7 +79,13 @@ const emptyRow = (key: number): Row => ({ key, name: '', amount: '', unit: 'g' }
 function formFromRecipe(recipe: Recipe | undefined): FormState {
   return {
     title: recipe?.title ?? '',
-    category: recipe ? categoryName(recipe.categoryIds[0]) : '',
+    categoryIds: recipe ? [...recipe.categoryIds] : [],
+    newCategory: '',
+    newCategories: [],
+    tags: recipe ? [...recipe.tags] : [],
+    tagText: '',
+    coverImageId: recipe?.coverImageId ?? null,
+    coverThumb: recipe?.coverImageId ? recipe.coverThumb : null,
     minutes: recipe?.minutes ? String(recipe.minutes) : '',
     servings: recipe?.servings ? String(recipe.servings) : '',
     method: recipe?.content ?? EMPTY_DOC,
@@ -76,10 +104,12 @@ function formFromRecipe(recipe: Recipe | undefined): FormState {
   }
 }
 
-/** What a draft keeps: the form, and the recipe's `updated` when the editor was opened. */
+/** What a draft keeps: the form, the recipe's `updated` when the editor was opened, and the id
+    the recipe is written under (a new recipe has one from the start: its pictures belong to it). */
 interface DraftContent {
   form: FormState
   baseUpdated: number | null
+  recipeId: string
 }
 
 /** The form without the row keys (they only exist for React): two forms that say the same. */
@@ -89,12 +119,36 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const rating = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5 ? value : null
+const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])
+const ID = /^[A-Za-z0-9_-]{1,80}$/
+const fold = (name: string) => name.trim().toLocaleLowerCase()
+
+/** The recipe id a draft was written for, when it says. */
+function draftRecipeId(stored: unknown): string | null {
+  return isObject(stored) && typeof stored.recipeId === 'string' && ID.test(stored.recipeId) ? stored.recipeId : null
+}
+
+/** Categories as the form keeps them. Drafts of the first editor kept the NAME of the first
+    category instead: it is found again among the categories (any case); a name that is not there
+    any more goes to the "new category" line, so saving creates it as the old form did. */
+function categoriesFromDraft(content: Record<string, unknown>, base: Recipe | undefined, categories: readonly Category[]) {
+  const newCategories = strings(content.newCategories)
+  if (Array.isArray(content.categoryIds)) return { categoryIds: strings(content.categoryIds), newCategory: text(content.newCategory), newCategories }
+  const ids = base ? [...base.categoryIds] : []
+  if (typeof content.category !== 'string') return { categoryIds: ids, newCategory: '', newCategories }
+  const name = content.category.trim()
+  const found = name ? categories.find((item) => fold(item.name) === fold(name)) : undefined
+  const rest = ids.slice(1).filter((item) => item !== found?.id)
+  return { categoryIds: found ? [found.id, ...rest] : rest, newCategory: found ? '' : name, newCategories }
+}
 
 /** A draft read back from storage, checked field by field; null when it is not a form at all.
-    Accepts { form, baseUpdated } and the bare form the first drafts were written as. */
-function formFromDraft(stored: unknown): FormState | null {
+    Accepts { form, baseUpdated, recipeId }, { form, baseUpdated } and the bare form the first
+    drafts were written as. Fields a draft does not have come from the recipe it was based on. */
+function formFromDraft(stored: unknown, base: Recipe | undefined, categories: readonly Category[]): FormState | null {
   const content = isObject(stored) && isObject(stored.form) ? stored.form : stored
   if (!isObject(content)) return null
+  const has = (key: string) => key in content
   const rows = Array.isArray(content.rows)
     ? content.rows.filter(isObject).map((row, index) => ({
         key: index + 1,
@@ -106,7 +160,21 @@ function formFromDraft(stored: unknown): FormState | null {
     : []
   return {
     title: text(content.title),
-    category: text(content.category),
+    ...categoriesFromDraft(content, base, categories),
+    tags: has('tags') ? normalizeTags(content.tags) : base ? [...base.tags] : [],
+    tagText: text(content.tagText),
+    coverImageId: has('coverImageId')
+      ? typeof content.coverImageId === 'string' && ID.test(content.coverImageId)
+        ? content.coverImageId
+        : null
+      : (base?.coverImageId ?? null),
+    coverThumb: has('coverThumb')
+      ? typeof content.coverThumb === 'string' && content.coverThumb
+        ? content.coverThumb
+        : null
+      : base?.coverImageId
+        ? base.coverThumb
+        : null,
     minutes: text(content.minutes),
     servings: text(content.servings),
     method: isObject(content.method) && typeof content.method.type === 'string' ? (content.method as unknown as RichDoc) : EMPTY_DOC,
@@ -122,13 +190,31 @@ function parseNumber(value: string): number | null {
   return value.trim() !== '' && Number.isFinite(number) && number > 0 ? number : null
 }
 
+/** The pictures the form shows right now (the text and the cover). */
+const formPictures = (form: FormState): string[] => [
+  ...imageIdsInDoc(form.method),
+  ...(form.coverImageId ? [form.coverImageId] : []),
+]
+
+function quietly(promise: Promise<unknown>): void {
+  promise.catch(() => {})
+}
+
 export function EditorScreen({ id }: { id?: string }) {
   const lang = useLang()
   const { categories } = useLibrary()
+  const customProducts = useCustomProducts()
   const original = id ? findRecipe(id) : undefined
   const formId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const draftId = id ?? DRAFT_NEW
+  // A new recipe gets its id when the editor opens: pictures added before the first save
+  // belong to it. The draft keeps it.
+  const [recipeId, setRecipeId] = useState(() => id ?? newId())
+  const recipeIdRef = useRef(recipeId)
+  const [methodError, setMethodError] = useState<PhotoError | null>(null)
+  // A cover picture is being stored: Save and Cancel wait for it.
+  const [coverBusy, setCoverBusy] = useState(false)
 
   const [form, setForm] = useState<FormState>(() => formFromRecipe(original))
   const [missingTitle, setMissingTitle] = useState(false)
@@ -160,7 +246,7 @@ export function EditorScreen({ id }: { id?: string }) {
   const flush = useCallback(() => {
     if (!pending.current || finished.current || offered.current) return
     pending.current = false
-    const content: DraftContent = { form: formRef.current, baseUpdated: baseUpdated.current }
+    const content: DraftContent = { form: formRef.current, baseUpdated: baseUpdated.current, recipeId: recipeIdRef.current }
     void saveDraft(draftId, content)
   }, [draftId])
 
@@ -192,7 +278,7 @@ export function EditorScreen({ id }: { id?: string }) {
       if (!alive || !draft) return
       const base = id ? findRecipe(id) : undefined
       if (id && !base) return
-      const drafted = formFromDraft(draft.content)
+      const drafted = formFromDraft(draft.content, base, allCategories())
       if (!drafted) return
       if (formKey(drafted) === formKey(formFromRecipe(base))) {
         void clearDraft(draftId)
@@ -232,28 +318,45 @@ export function EditorScreen({ id }: { id?: string }) {
 
   const finish = () => {
     finished.current = true
-    void clearDraft(draftId)
+    return clearDraft(draftId)
   }
 
-  // Cancel with an unanswered offer keeps the old draft: it was never looked at.
+  // Cancel with an unanswered offer keeps the old draft: it was never looked at. Pictures added
+  // since the editor opened that nothing kept refers to go (a kept draft protects its own).
   const cancel = () => {
-    if (offered.current) finished.current = true
-    else finish()
+    const forget = () => quietly(collectUnusedImages(recipeIdRef.current))
+    if (offered.current) {
+      finished.current = true
+      forget()
+    } else {
+      void finish().then(forget)
+    }
   }
 
   const restore = () => {
-    const restored = offer && formFromDraft(offer.content)
+    const restored = offer && formFromDraft(offer.content, original, allCategories())
+    const draftedId = offer && !id ? draftRecipeId(offer.content) : null
     offered.current = false
     setOffer(null)
     if (!restored) return
+    if (draftedId && draftedId !== recipeIdRef.current) {
+      // Back to the id the draft's pictures belong to; pictures added meanwhile are let go.
+      const abandoned = recipeIdRef.current
+      recipeIdRef.current = draftedId
+      setRecipeId(draftedId)
+      quietly(collectUnusedImages(abandoned))
+    }
     nextKey.current = Math.max(...restored.rows.map((row) => row.key)) + 1
     update(restored)
   }
 
   const discard = () => {
+    const draftedId = (offer && !id ? draftRecipeId(offer.content) : null) ?? recipeIdRef.current
     offered.current = false
     setOffer(null)
     void clearDraft(draftId).then(() => {
+      // The discarded draft's pictures go, except what the form shows now.
+      quietly(collectUnusedImages(draftedId, formPictures(formRef.current)))
       // Whatever was typed since the editor opened is still worth keeping.
       if (!touched.current) return
       pending.current = true
@@ -261,8 +364,17 @@ export function EditorScreen({ id }: { id?: string }) {
     })
   }
 
+  const addMethodImage = async (file: Blob): Promise<string | null> => {
+    setMethodError(null)
+    const result = await addRecipeImage(recipeIdRef.current, file)
+    if ('id' in result) return result.id
+    setMethodError(result.error)
+    return null
+  }
+
   const submit = (event: SyntheticEvent) => {
     event.preventDefault()
+    if (coverBusy || saving) return
     if (!form.title.trim()) {
       setMissingTitle(true)
       titleRef.current?.focus()
@@ -277,41 +389,71 @@ export function EditorScreen({ id }: { id?: string }) {
         ...(row.group ? { group: row.group } : {}),
       }))
     setSaveFailed(false)
-    const { recipe: saved, written } = writeRecipe(
-      {
-        id: id ?? newId(),
-        title: form.title.trim(),
-        minutes: parseNumber(form.minutes),
-        servings: parseNumber(form.servings),
-        ingredients,
-        // The same document as stored unless the method was edited (MethodField).
-        content: form.method,
-        difficulty: form.difficulty,
-        taste: form.taste,
-      },
-      form.category,
-    )
+    // Every id the recipe had stays unless it was toggled off here, also ids of categories this
+    // device does not know yet (a recipe from sync or a backup can arrive before its category).
+    const categoryIds = [...new Set(form.categoryIds)]
+    // New categories are created only once the recipe is stored: a failed or cancelled save
+    // leaves no empty category behind. A name that exists already is simply that category.
+    const newNames: string[] = []
+    for (const raw of [...form.newCategories, form.newCategory]) {
+      const name = raw.trim().replace(/\s+/g, ' ')
+      if (!name) continue
+      const existing = allCategories().find((item) => fold(item.name) === fold(name))
+      if (existing) {
+        if (!categoryIds.includes(existing.id)) categoryIds.push(existing.id)
+      } else if (!newNames.some((item) => fold(item) === fold(name))) {
+        newNames.push(name)
+      }
+    }
+    const title = form.title.trim()
+    const { recipe: saved, written } = writeRecipe({
+      id: recipeIdRef.current,
+      title,
+      categoryIds,
+      tags: normalizeTags([...form.tags, ...form.tagText.split(',')]),
+      coverImageId: form.coverImageId,
+      coverThumb: form.coverImageId ? form.coverThumb : null,
+      minutes: parseNumber(form.minutes),
+      servings: parseNumber(form.servings),
+      ingredients,
+      // The same document as stored unless the method was edited (MethodField).
+      content: form.method,
+      difficulty: form.difficulty,
+      taste: form.taste,
+    })
     const done = () => {
-      finish()
+      void finish()
       navigate({ name: 'recipe', id: saved.id })
     }
-    if (!written) {
-      done()
-      return
-    }
-    // The draft goes only once the recipe is safely stored; on failure the form stays as typed.
-    setSaving(true)
-    written.then(done, () => {
+    const failed = () => {
       setSaving(false)
       setSaveFailed(true)
       pending.current = true
       flush()
-    })
+    }
+    // Step two, once the recipe is stored: create the new categories and put the recipe in them.
+    const addNew = () => {
+      if (newNames.length === 0) {
+        done()
+        return
+      }
+      const added = newNames.map((name) => addCategory({ name }).id)
+      const second = writeRecipe({ id: saved.id, title, categoryIds: [...new Set([...categoryIds, ...added])] })
+      if (second.written) second.written.then(done, failed)
+      else done()
+    }
+    if (!written) {
+      addNew()
+      return
+    }
+    // The draft goes only once the recipe is safely stored; on failure the form stays as typed.
+    setSaving(true)
+    written.then(addNew, failed)
   }
 
   const remove = () => {
     if (!id || !window.confirm(t('editor.delete.confirm', { n: TRASH_DAYS }))) return
-    finish()
+    void finish()
     deleteRecipe(id)
     navigate({ name: 'list' })
   }
@@ -375,27 +517,26 @@ export function EditorScreen({ id }: { id?: string }) {
         )}
       </div>
 
-      <div className="kd-field-row">
-        <div className="kd-field">
-          <label className="kd-label" htmlFor={`${formId}-category`}>
-            {t('list.category')}
-          </label>
-          <input
-            id={`${formId}-category`}
-            className="kd-input"
-            list={`${formId}-categories`}
-            value={form.category}
-            onChange={(event) => update({ category: event.target.value })}
-            placeholder={t('editor.category.placeholder')}
-            autoComplete="off"
-            maxLength={40}
-          />
-          <datalist id={`${formId}-categories`}>
-            {categories.map((item) => (
-              <option key={item.id} value={item.name} />
-            ))}
-          </datalist>
-        </div>
+      <CoverPicker
+        recipeId={recipeId}
+        cover={{ coverImageId: form.coverImageId, coverThumb: form.coverThumb }}
+        onChange={(cover) => update(cover)}
+        onBusyChange={setCoverBusy}
+      />
+
+      <CategoryPicker
+        categories={categories}
+        selected={form.categoryIds}
+        onSelectedChange={(categoryIds) => update({ categoryIds })}
+        newName={form.newCategory}
+        onNewNameChange={(newCategory) => update({ newCategory })}
+        pending={form.newCategories}
+        onPendingChange={(newCategories) => update({ newCategories })}
+      />
+
+      <TagsField tags={form.tags} text={form.tagText} onChange={({ tags, text: tagText }) => update({ tags, tagText })} />
+
+      <div className="kd-field-row kd-field-row-two">
         <div className="kd-field">
           <label className="kd-label" htmlFor={`${formId}-minutes`}>
             {t('editor.minutes')}
@@ -436,15 +577,23 @@ export function EditorScreen({ id }: { id?: string }) {
         <ul className="kd-rows">
           {rows.map((row, index) => (
             <li key={row.key} className="kd-row">
-              <input
-                className="kd-input kd-row-name"
-                value={row.name}
-                onChange={(event) => patchRow(row.key, { name: event.target.value })}
-                placeholder={t('editor.ingredient.name')}
-                aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
-                autoComplete="off"
-                maxLength={80}
-              />
+              <div className="kd-row-name">
+                <SuggestInput
+                  className="kd-input"
+                  value={row.name}
+                  onValueChange={(name) => patchRow(row.key, { name })}
+                  getSuggestions={(query) => {
+                    const names = suggestProducts(query, lang, 8, customProducts).map((product) => displayName(product, lang))
+                    // The name as typed already: nothing to suggest.
+                    return names.length === 1 && fold(names[0]) === fold(query) ? [] : names
+                  }}
+                  onPick={(name) => patchRow(row.key, { name })}
+                  listLabel={t('products.suggestions')}
+                  placeholder={t('editor.ingredient.name')}
+                  aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
+                  maxLength={80}
+                />
+              </div>
               <input
                 className="kd-input kd-row-amount"
                 inputMode="decimal"
@@ -494,8 +643,14 @@ export function EditorScreen({ id }: { id?: string }) {
             onChange={(method) => update({ method })}
             ariaLabelledBy={`${formId}-method`}
             placeholder={t('editor.method.placeholder')}
+            onAddImage={addMethodImage}
           />
         </Suspense>
+        {methodError && (
+          <p className="kd-error" role="alert">
+            {photoErrorText(methodError)}
+          </p>
+        )}
       </div>
 
       {saveFailed && (
@@ -505,10 +660,21 @@ export function EditorScreen({ id }: { id?: string }) {
       )}
 
       <div className="kd-actions">
-        <button type="submit" className="kd-save" disabled={saving} aria-busy={saving || undefined}>
+        <button type="submit" className="kd-save" disabled={saving || coverBusy} aria-busy={saving || coverBusy || undefined}>
           {t('editor.save')}
         </button>
-        <a className="kd-cancel" href={backTo} onClick={cancel}>
+        <a
+          className="kd-cancel"
+          href={backTo}
+          aria-disabled={coverBusy || undefined}
+          onClick={(event) => {
+            if (coverBusy) {
+              event.preventDefault()
+              return
+            }
+            cancel()
+          }}
+        >
           {t('editor.cancel')}
         </a>
         {id && (

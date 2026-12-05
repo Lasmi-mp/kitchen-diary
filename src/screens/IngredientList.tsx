@@ -10,6 +10,7 @@ import {
   scaleServings,
   type ScaledIngredient,
 } from '../domain/scale'
+import { NutritionBlock } from './NutritionBlock'
 
 const SERVINGS = 'servings'
 
@@ -198,6 +199,7 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
           {anyRounded && t('scale.rounded')}
         </p>
       )}
+      <NutritionBlock recipe={recipe} factor={scaling ? factor : 1} heading={heading} />
     </>
   )
 }
