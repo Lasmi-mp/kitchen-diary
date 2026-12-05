@@ -13,6 +13,7 @@ import {
   type Unit,
 } from '../data/library'
 import { navigate, routeToHash } from '../router/hash'
+import { RatingInput } from '../ui/Rating'
 import './editor.css'
 
 interface Row {
@@ -41,6 +42,8 @@ export function EditorScreen({ id }: { id?: string }) {
   const [minutes, setMinutes] = useState(original?.minutes ? String(original.minutes) : '')
   const [servings, setServings] = useState(original?.servings ? String(original.servings) : '')
   const [method, setMethod] = useState(original?.method ?? '')
+  const [difficulty, setDifficulty] = useState<number | null>(original?.difficulty ?? null)
+  const [taste, setTaste] = useState<number | null>(original?.taste ?? null)
   const [missingTitle, setMissingTitle] = useState(false)
   const [rows, setRows] = useState<Row[]>(() =>
     original && original.ingredients.length > 0
@@ -88,6 +91,9 @@ export function EditorScreen({ id }: { id?: string }) {
         servings: parseNumber(servings),
         ingredients,
         method: method.trim(),
+        favorite: original?.favorite ?? false,
+        difficulty,
+        taste,
       },
       category,
     )
@@ -182,6 +188,11 @@ export function EditorScreen({ id }: { id?: string }) {
             maxLength={3}
           />
         </div>
+      </div>
+
+      <div className="kd-ratings kd-ruled">
+        <RatingInput kind="difficulty" value={difficulty} onChange={setDifficulty} />
+        <RatingInput kind="taste" value={taste} onChange={setTaste} />
       </div>
 
       <fieldset className="kd-fieldset">

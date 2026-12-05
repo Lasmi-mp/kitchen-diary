@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
 import { categoryName, filterRecipes, suggestCategories, useLibrary } from '../data/library'
 import { routeToHash } from '../router/hash'
+import { FavoriteButton } from '../ui/FavoriteButton'
+import { RatingBadge } from '../ui/Rating'
 import { RecipeView, formatTime } from './RecipeView'
 import './list.css'
 
@@ -15,6 +17,7 @@ export function ListScreen() {
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
 
   // The category list closes on Escape and on a click outside the search box.
   useEffect(() => {
@@ -136,11 +139,29 @@ export function ListScreen() {
         {recipes.length > 0 ? (
           <ul className="kd-toc kd-ruled">
             {recipes.map((recipe) => (
-              <li key={recipe.id}>
+              <li key={recipe.id} className="kd-toc-item">
+                {/* A button may not sit inside the link, so the heart is its neighbour */}
+                <FavoriteButton
+                  id={recipe.id}
+                  favorite={recipe.favorite}
+                  size={22}
+                  className="kd-toc-heart"
+                  describedBy={`${listId}-${recipe.id}`}
+                />
                 <a className="kd-toc-row" href={routeToHash({ name: 'recipe', id: recipe.id })}>
-                  <span className="kd-toc-name">{recipe.title}</span>
+                  <span className="kd-toc-name" id={`${listId}-${recipe.id}`}>
+                    {recipe.title}
+                  </span>
                   <span className="kd-toc-dots" aria-hidden="true" />
-                  <span className="kd-toc-time">{formatTime(recipe.minutes)}</span>
+                  <span className="kd-toc-end">
+                    {(recipe.difficulty !== null || recipe.taste !== null) && (
+                      <span className="kd-toc-ratings">
+                        <RatingBadge kind="difficulty" value={recipe.difficulty} />
+                        <RatingBadge kind="taste" value={recipe.taste} />
+                      </span>
+                    )}
+                    <span className="kd-toc-time">{formatTime(recipe.minutes)}</span>
+                  </span>
                 </a>
               </li>
             ))}

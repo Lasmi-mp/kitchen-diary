@@ -9,7 +9,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   return (
     <div className="kd-shell" data-editing={route.name === 'new' || route.name === 'edit' ? 'true' : undefined}>
       <header className="kd-head">
-        <p className="kd-brand">{t('app.title')}</p>
+        <p className="kd-brand">{t('app.name')}</p>
       </header>
       <nav className="kd-nav" aria-label={t('nav.label')}>
         <ul className="kd-nav-list">

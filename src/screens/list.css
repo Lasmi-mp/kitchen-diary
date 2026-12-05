@@ -175,14 +175,47 @@
   font-weight: 700;
 }
 
+/* The row: heart, then the link to the recipe. Both sit on the lower rule of the row. */
+.kd-toc-item {
+  display: flex;
+  align-items: flex-end;
+}
+
+/* 44px square on phones: it fits inside the 72px row without changing it */
+.kd-toc-heart {
+  width: 44px;
+  height: 44px;
+  /* The icon, not the tap area, starts at the margin of the text */
+  margin-left: -11px;
+}
+
 .kd-toc-row {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: last baseline;
-  gap: 12px;
+  gap: 8px;
   min-height: 72px;
   padding-top: 36px;
   color: var(--kd-text);
   text-decoration: none;
+}
+
+/* Ratings and time. On a phone the ratings sit on the free rule above the time,
+   so the name keeps the width; from 600px they stand in one line before the time. */
+.kd-toc-end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.kd-toc-ratings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: -36px;
 }
 
 .kd-toc-row:hover {
@@ -196,7 +229,7 @@
 
 .kd-toc-dots {
   flex: 1;
-  min-width: 16px;
+  min-width: 12px;
   border-bottom: 2px dotted var(--kd-text-muted);
   transform: translateY(-7px);
 }
@@ -251,8 +284,29 @@
 
 @media (min-width: 600px) {
   .kd-toc-row {
+    gap: 12px;
     min-height: 36px;
     padding-top: 0;
+  }
+
+  /* Rows are one rule tall here; the heart keeps to it */
+  .kd-toc-heart {
+    height: 36px;
+  }
+
+  .kd-toc-dots {
+    min-width: 16px;
+  }
+
+  .kd-toc-end {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .kd-toc-ratings {
+    height: auto;
+    margin-top: 0;
   }
 }
 

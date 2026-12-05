@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { initLibrary } from './data/library'
 import { initLang } from './i18n'
 import { initTheme } from './theme/apply'
 import '@fontsource/caveat/cyrillic-700.css'
@@ -14,8 +15,11 @@ import './theme/base.css'
 initTheme()
 initLang()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// initLibrary() never rejects: the app renders once the diary is loaded (or known to be unavailable).
+void initLibrary().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { readLocal, writeLocal } from '../storage'
-import { THEME_IDS, THEMES, type ThemeId, type ThemeName, type Tokens } from './themes'
+import { THEME_IDS, THEMES, type ThemeId, type Tokens } from './themes'
 
 const THEME_KEY = 'kd.theme'
 const BG_KEY = 'kd.theme.bg'
-const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 const VARIABLES: Record<string, (k: Tokens) => string> = {
   '--kd-bg': (k) => k.bg,
@@ -17,6 +16,8 @@ const VARIABLES: Record<string, (k: Tokens) => string> = {
   '--kd-border': (k) => k.border,
   '--kd-success': (k) => k.success,
   '--kd-danger': (k) => k.danger,
+  '--kd-rating': (k) => k.rating,
+  '--kd-rating-line': (k) => k.ratingLine,
   '--kd-pattern-color': (k) => k.patternColor,
   '--kd-pattern-opacity': (k) => String(k.patternOpacity),
   '--kd-radius-s': (k) => k.radiusS,
@@ -31,12 +32,7 @@ function isThemeId(value: string | null): value is ThemeId {
   return value !== null && (THEME_IDS as readonly string[]).includes(value)
 }
 
-export function resolveTheme(id: ThemeId, prefersDark: boolean): ThemeName {
-  if (id === 'system') return prefersDark ? 'ink' : 'paper'
-  return id
-}
-
-export function applyTheme(name: ThemeName): void {
+export function applyTheme(name: ThemeId): void {
   const tokens = THEMES[name]
   const root = document.documentElement
   for (const [variable, pick] of Object.entries(VARIABLES)) {
@@ -53,6 +49,7 @@ export function applyTheme(name: ThemeName): void {
 // Used only when storage rejected the write (private mode), so a choice still takes effect.
 let fallback: ThemeId | null = null
 
+/** Anything that is not one of the three themes (the retired "system" included) reads as rose. */
 export function getThemeId(): ThemeId {
   if (fallback) return fallback
   const saved = readLocal(THEME_KEY)
@@ -60,38 +57,14 @@ export function getThemeId(): ThemeId {
 }
 
 const listeners = new Set<() => void>()
-let mediaQuery: MediaQueryList | null = null
-
-function prefersDark(): boolean {
-  return typeof matchMedia === 'function' && matchMedia(DARK_QUERY).matches
-}
-
-function applyCurrent(): void {
-  applyTheme(resolveTheme(getThemeId(), prefersDark()))
-}
-
-function followSystem(follow: boolean): void {
-  if (follow && !mediaQuery && typeof matchMedia === 'function') {
-    mediaQuery = matchMedia(DARK_QUERY)
-    mediaQuery.addEventListener('change', applyCurrent)
-  } else if (!follow && mediaQuery) {
-    mediaQuery.removeEventListener('change', applyCurrent)
-    mediaQuery = null
-  }
-}
-
-function refresh(): void {
-  followSystem(getThemeId() === 'system')
-  applyCurrent()
-}
 
 export function initTheme(): void {
-  refresh()
+  applyTheme(getThemeId())
 }
 
 export function setThemeId(id: ThemeId): void {
   fallback = writeLocal(THEME_KEY, id) ? null : id
-  refresh()
+  applyTheme(getThemeId())
   listeners.forEach((listener) => listener())
 }
 

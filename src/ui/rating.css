@@ -1,0 +1,106 @@
+/* Icons: outline when empty, filled when set */
+.kd-icon-heart {
+  fill: none;
+  stroke: var(--kd-accent);
+}
+
+.kd-icon-heart[data-filled] {
+  fill: var(--kd-accent);
+}
+
+.kd-icon-rating {
+  fill: none;
+  stroke: var(--kd-rating-line);
+}
+
+.kd-icon-rating[data-filled] {
+  fill: var(--kd-rating);
+}
+
+/* The heart button; each place sets its own size */
+.kd-favorite {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--kd-radius-s);
+  cursor: pointer;
+}
+
+.kd-favorite:hover {
+  background: var(--kd-surface-2);
+}
+
+/* Two ruled rows: label on the left, five icons on the right.
+   When both do not fit (narrow phones), the icons drop to the next rule: the row is then 72px. */
+.kd-ratings {
+  display: flex;
+  flex-direction: column;
+}
+
+.kd-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 12px;
+  min-height: 36px;
+}
+
+.kd-rating-label {
+  min-height: 36px;
+}
+
+.kd-rating {
+  display: flex;
+  margin-left: auto;
+  /* The last icon lines up with the right edge of the text */
+  margin-right: -10px;
+}
+
+.kd-rating-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--kd-radius-s);
+  cursor: pointer;
+}
+
+.kd-rating-step:hover {
+  background: var(--kd-surface-2);
+}
+
+/* Read-only form for the contents row */
+.kd-rating-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--kd-font-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--kd-text-muted);
+  white-space: nowrap;
+}
+
+/* Phone: the label takes its own rule and the icons the next one, so both ratings look alike */
+@media (max-width: 599px) {
+  .kd-rating-label {
+    flex-basis: 100%;
+  }
+
+  .kd-rating {
+    margin-left: -10px;
+    margin-right: 0;
+  }
+}

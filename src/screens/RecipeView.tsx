@@ -1,6 +1,8 @@
 import { t, useLang } from '../i18n'
 import type { StringKey } from '../i18n/strings'
-import { categoryName, type Ingredient, type Recipe } from '../data/library'
+import { categoryName, patchRecipe, type Ingredient, type Recipe } from '../data/library'
+import { FavoriteButton } from '../ui/FavoriteButton'
+import { RatingInput } from '../ui/Rating'
 import './recipe.css'
 
 export function formatTime(minutes: number | null): string {
@@ -36,7 +38,18 @@ export function RecipeView({ recipe, headingLevel }: { recipe: Recipe; headingLe
   return (
     <article className="kd-recipe">
       {meta && <p className="kd-label kd-label-accent">{meta}</p>}
-      <Title className="kd-recipe-title">{recipe.title}</Title>
+      <div className="kd-recipe-titlerow">
+        <Title className="kd-recipe-title">{recipe.title}</Title>
+        <FavoriteButton id={recipe.id} favorite={recipe.favorite} size={32} className="kd-recipe-heart" />
+      </div>
+      <div className="kd-ratings kd-ruled">
+        <RatingInput
+          kind="difficulty"
+          value={recipe.difficulty}
+          onChange={(difficulty) => patchRecipe(recipe.id, { difficulty })}
+        />
+        <RatingInput kind="taste" value={recipe.taste} onChange={(taste) => patchRecipe(recipe.id, { taste })} />
+      </div>
       {recipe.ingredients.length > 0 && (
         <>
           <Section className="kd-label">{t('recipe.ingredients')}</Section>

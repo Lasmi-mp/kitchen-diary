@@ -73,7 +73,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "taste"
       }
     ],
-    "method": "Mash the cheese with the egg and sugar, add the flour. The dough must not stick to your hands. Shape small rounds, dust with flour and fry over medium heat until golden. Serve with sour cream and berries."
+    "method": "Mash the cheese with the egg and sugar, add the flour. The dough must not stick to your hands. Shape small rounds, dust with flour and fry over medium heat until golden. Serve with sour cream and berries.",
+    "created": 1,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "borshch",
@@ -108,7 +112,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "clove"
       }
     ],
-    "method": "Simmer the beans until soft. Stew grated beetroot with a spoon of vinegar. Add potatoes, then cabbage, then the beetroot. Rest for half an hour before serving with garlic buns."
+    "method": "Simmer the beans until soft. Stew grated beetroot with a spoon of vinegar. Add potatoes, then cabbage, then the beetroot. Rest for half an hour before serving with garlic buns.",
+    "created": 2,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "sharlotka",
@@ -143,7 +151,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "tsp"
       }
     ],
-    "method": "Beat the eggs with sugar until fluffy. Gently fold in the flour. Slice the apples, toss with cinnamon, pour the batter over. Bake for 40 minutes at 180°C."
+    "method": "Beat the eggs with sugar until fluffy. Gently fold in the flour. Slice the apples, toss with cinnamon, pour the batter over. Bake for 40 minutes at 180°C.",
+    "created": 3,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "varenyky",
@@ -173,7 +185,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "tbsp"
       }
     ],
-    "method": "Knead a soft dough with kefir and let it rest. Roll out, cut rounds, fill with pitted cherries and sugar. Boil for 3 minutes after they float. Serve with sour cream."
+    "method": "Knead a soft dough with kefir and let it rest. Roll out, cut rounds, fill with pitted cherries and sugar. Boil for 3 minutes after they float. Serve with sour cream.",
+    "created": 4,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "pumpkin-soup",
@@ -203,7 +219,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "handful"
       }
     ],
-    "method": "Roast the pumpkin until soft, blend with hot stock and ginger. Stir in the cream and warm through. Sprinkle with toasted seeds."
+    "method": "Roast the pumpkin until soft, blend with hot stock and ginger. Stir in the cream and warm through. Sprinkle with toasted seeds.",
+    "created": 5,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "deruny",
@@ -233,7 +253,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "tbsp"
       }
     ],
-    "method": "Grate the potatoes and onion finely, squeeze out the juice. Mix with the egg and flour, salt. Fry thin pancakes until crisp on both sides."
+    "method": "Grate the potatoes and onion finely, squeeze out the juice. Mix with the egg and flour, salt. Fry thin pancakes until crisp on both sides.",
+    "created": 6,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "honey-chicken",
@@ -263,7 +287,11 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "clove"
       }
     ],
-    "method": "Mix honey, mustard and crushed garlic. Coat the chicken and leave for 20 minutes. Bake at 200°C for 35 minutes, basting with the juices."
+    "method": "Mix honey, mustard and crushed garlic. Coat the chicken and leave for 20 minutes. Bake at 200°C for 35 minutes, basting with the juices.",
+    "created": 7,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   },
   {
     "id": "zapikanka",
@@ -293,6 +321,10 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
         "unit": "g"
       }
     ],
-    "method": "Blend the cheese with eggs, sugar and semolina, fold in the raisins. Leave for 15 minutes, then bake at 180°C for 35 minutes."
+    "method": "Blend the cheese with eggs, sugar and semolina, fold in the raisins. Leave for 15 minutes, then bake at 180°C for 35 minutes.",
+    "created": 8,
+    "favorite": false,
+    "difficulty": null,
+    "taste": null
   }
 ]

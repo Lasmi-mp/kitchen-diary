@@ -50,6 +50,26 @@
   transform: rotate(4deg);
 }
 
+/* The heart sits to the right of the title, level with its first line */
+.kd-recipe-titlerow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.kd-recipe-titlerow .kd-recipe-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-recipe-heart {
+  width: 44px;
+  height: 44px;
+  margin-top: 8px;
+  /* The icon, not the tap area, lines up with the right edge of the text */
+  margin-right: -6px;
+}
+
 .kd-ingredients {
   list-style: none;
   font-family: var(--kd-font-heading);
@@ -98,6 +118,10 @@
 @media (max-width: 599px) {
   .kd-recipe-title {
     font-size: 2.125rem;
+  }
+
+  .kd-recipe-heart {
+    margin-top: 3px;
   }
 
   .kd-photo {

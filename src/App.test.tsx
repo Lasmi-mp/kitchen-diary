@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import App from './App';
 import { setLang } from './i18n';
-import { setLibrary } from './data/library';
+import { allCategories, allRecipes, findRecipe, patchRecipe, setLibrary } from './data/library';
 import { SAMPLE_CATEGORIES, SAMPLE_RECIPES } from './data/sample';
 
 beforeEach(() => {
@@ -140,9 +140,10 @@ test('новий рецепт: без назви не зберігається, 
   expect(screen.getByRole('heading', { level: 1, name: 'Okroshka' })).toBeInTheDocument();
   expect(screen.getByRole('main')).toHaveTextContent('Soups · 20 min');
   expect(screen.getByRole('main')).toHaveTextContent('0.5 l');
-  const stored = JSON.parse(localStorage.getItem('kd.library') ?? '{}');
-  expect(stored.recipes).toHaveLength(9);
-  expect(stored.categories).toHaveLength(10);
+  // Without initLibrary() changes stay in memory; persistence is covered in data/library.test.ts.
+  expect(allRecipes()).toHaveLength(9);
+  expect(allCategories()).toHaveLength(10);
+  expect(localStorage.getItem('kd.library')).toBeNull();
 });
 
 test('рецепт можна відредагувати й видалити після підтвердження', () => {
@@ -159,4 +160,73 @@ test('рецепт можна відредагувати й видалити п�
   act(() => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
   expect(screen.getByRole('main')).toHaveTextContent('Contents · 7');
   confirm.mockRestore();
+});
+
+const tocRow = (name: RegExp) => screen.getByRole('link', { name }).closest('li') as HTMLElement;
+
+test('серце в рядку змісту позначає обране й не відкриває рецепт', () => {
+  render(<App />);
+  const row = tocRow(/deruny/i);
+  const heart = within(row).getByRole('button', { name: 'Add to favourites' });
+  expect(heart).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(heart);
+  expect(findRecipe('deruny')?.favorite).toBe(true);
+  expect(location.hash).toBe('');
+  const pressed = within(tocRow(/deruny/i)).getByRole('button', { name: 'Remove from favourites' });
+  expect(pressed).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(pressed);
+  expect(findRecipe('deruny')?.favorite).toBe(false);
+});
+
+test('у рядку змісту оцінки видно лише тоді, коли їх поставлено', () => {
+  render(<App />);
+  expect(tocRow(/deruny/i)).not.toHaveTextContent(/difficulty|taste/i);
+  act(() => patchRecipe('deruny', { difficulty: 3 }));
+  expect(tocRow(/deruny/i)).toHaveTextContent('Difficulty: 3 of 5');
+  expect(tocRow(/deruny/i)).not.toHaveTextContent(/taste/i);
+  act(() => patchRecipe('deruny', { taste: 5 }));
+  expect(tocRow(/deruny/i)).toHaveTextContent('Taste: 5 of 5');
+});
+
+test('на сторінці рецепта складність і смак ставлять і знімають окремо', () => {
+  render(<App />);
+  go('#/recipe/deruny');
+  const difficulty = screen.getByRole('radiogroup', { name: 'Difficulty' });
+  const taste = screen.getByRole('radiogroup', { name: 'Taste' });
+  fireEvent.click(within(difficulty).getByRole('radio', { name: '4 of 5' }));
+  expect(findRecipe('deruny')?.difficulty).toBe(4);
+  expect(within(difficulty).getByRole('radio', { name: '4 of 5' })).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(within(taste).getByRole('radio', { name: '2 of 5' }));
+  expect(findRecipe('deruny')).toMatchObject({ difficulty: 4, taste: 2 });
+  fireEvent.click(within(difficulty).getByRole('radio', { name: '4 of 5' }));
+  expect(findRecipe('deruny')).toMatchObject({ difficulty: null, taste: 2 });
+  expect(within(difficulty).getAllByRole('radio').every((radio) => radio.getAttribute('aria-checked') === 'false')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Add to favourites' }));
+  expect(findRecipe('deruny')?.favorite).toBe(true);
+});
+
+test('редактор зберігає оцінки й показує вже поставлені', () => {
+  act(() => patchRecipe('deruny', { difficulty: 2, taste: 5, favorite: true }));
+  render(<App />);
+  go('#/recipe/deruny/edit');
+  const difficulty = screen.getByRole('radiogroup', { name: 'Difficulty' });
+  const taste = screen.getByRole('radiogroup', { name: 'Taste' });
+  expect(within(difficulty).getByRole('radio', { name: '2 of 5' })).toHaveAttribute('aria-checked', 'true');
+  expect(within(taste).getByRole('radio', { name: '5 of 5' })).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(within(difficulty).getByRole('radio', { name: '3 of 5' }));
+  fireEvent.click(within(taste).getByRole('radio', { name: '5 of 5' }));
+  expect(findRecipe('deruny')?.difficulty).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(findRecipe('deruny')).toMatchObject({ difficulty: 3, taste: null, favorite: true });
+});
+
+test('новий рецепт зберігається з оцінками', () => {
+  render(<App />);
+  go('#/new');
+  fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Okroshka' } });
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: '1 of 5' }));
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Taste' })).getByRole('radio', { name: '4 of 5' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  const saved = allRecipes().find((recipe) => recipe.title === 'Okroshka');
+  expect(saved).toMatchObject({ difficulty: 1, taste: 4, favorite: false });
 });

@@ -1,16 +1,10 @@
-import { applyTheme, getThemeId, initTheme, resolveTheme, setThemeId } from './apply';
+import { applyTheme, getThemeId, initTheme, setThemeId } from './apply';
 import { THEMES } from './themes';
 
 beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('style'); });
 
 // A successful write clears the in-memory fallback, so no state leaks into the next test.
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); setThemeId('rose'); });
-
-test('resolveTheme', () => {
-  expect(resolveTheme('system', true)).toBe('ink');
-  expect(resolveTheme('system', false)).toBe('paper');
-  expect(resolveTheme('paper', true)).toBe('paper');
-});
 
 test('типова тема rose; невідоме збережене значення не ламає й не перезаписується', () => {
   expect(getThemeId()).toBe('rose');
@@ -24,6 +18,8 @@ test('applyTheme пише змінні, атрибути й запамʼятов
   const root = document.documentElement;
   expect(root.style.getPropertyValue('--kd-bg')).toBe(THEMES.ink.bg);
   expect(root.style.getPropertyValue('--kd-on-accent')).toBe(THEMES.ink.onAccent);
+  expect(root.style.getPropertyValue('--kd-rating')).toBe(THEMES.ink.rating);
+  expect(root.style.getPropertyValue('--kd-rating-line')).toBe(THEMES.ink.ratingLine);
   expect(root.dataset.theme).toBe('ink');
   expect(root.dataset.base).toBe('dark');
   expect(localStorage.getItem('kd.theme.bg')).toBe(THEMES.ink.bg);
@@ -74,48 +70,17 @@ test('applyTheme синхронізує meta theme-color', () => {
   }
 });
 
-function stubMatchMedia() {
-  let dark = false;
-  const handlers = new Set<() => void>();
-  const mql = {
-    get matches() { return dark; },
-    addEventListener: (_: string, h: () => void) => handlers.add(h),
-    removeEventListener: (_: string, h: () => void) => handlers.delete(h),
-  };
-  vi.stubGlobal('matchMedia', () => mql);
-  return {
-    listeners: handlers,
-    goDark() { dark = true; handlers.forEach((h) => h()); },
-  };
-}
-
-test('initTheme: збережена system слідкує за змінами ОС', () => {
-  const media = stubMatchMedia();
+test('збережена колишня тема system повертає Троянду, навіть коли ОС темна', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   localStorage.setItem('kd.theme', 'system');
+  expect(getThemeId()).toBe('rose');
   initTheme();
-  expect(document.documentElement.dataset.theme).toBe('paper');
-  media.goDark();
+  expect(document.documentElement.dataset.theme).toBe('rose');
+  expect(localStorage.getItem('kd.theme.bg')).toBe(THEMES.rose.bg);
+});
+
+test('initTheme застосовує збережену тему', () => {
+  localStorage.setItem('kd.theme', 'ink');
+  initTheme();
   expect(document.documentElement.dataset.theme).toBe('ink');
-  initTheme();
-  setThemeId('system');
-  expect(media.listeners.size).toBe(1);
-  vi.unstubAllGlobals();
-});
-
-test('перехід на іменовану тему припиняє стеження за ОС', () => {
-  const media = stubMatchMedia();
-  localStorage.setItem('kd.theme', 'system');
-  initTheme();
-  setThemeId('paper');
-  expect(media.listeners.size).toBe(0);
-  media.goDark();
-  expect(document.documentElement.dataset.theme).toBe('paper');
-  vi.unstubAllGlobals();
-});
-
-test('initTheme не падає без matchMedia', () => {
-  vi.stubGlobal('matchMedia', undefined);
-  localStorage.setItem('kd.theme', 'system');
-  expect(() => initTheme()).not.toThrow();
-  vi.unstubAllGlobals();
 });

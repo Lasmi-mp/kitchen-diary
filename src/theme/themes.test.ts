@@ -13,10 +13,14 @@ test.each(Object.entries(THEMES))('тема %s читабельна (AA)', (_nam
   expect(contrastRatio(k.onAccent, k.accent)).toBeGreaterThanOrEqual(4.5);
 });
 
+test.each(Object.entries(THEMES))('тема %s: контур зірок і пальців помітний на сторінці (3:1)', (_name, k) => {
+  expect(contrastRatio(k.ratingLine, k.surface)).toBeGreaterThanOrEqual(3);
+});
+
 test('жодна тема не має чисто білого фону', () => {
   for (const k of Object.values(THEMES)) expect(k.bg.toUpperCase()).not.toBe('#FFFFFF');
 });
 
 test('перелік тем', () => {
-  expect(THEME_IDS).toEqual(['rose', 'paper', 'ink', 'system']);
+  expect(THEME_IDS).toEqual(['rose', 'paper', 'ink']);
 });
