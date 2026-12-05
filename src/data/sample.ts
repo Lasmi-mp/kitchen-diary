@@ -2,155 +2,297 @@ import type { Category, Recipe } from './library'
 
 // Sample content used by tests only; the app itself starts with an empty diary.
 export const SAMPLE_CATEGORIES: readonly Category[] = [
-  { id: 'breakfast', name: ['Breakfast', 'Сніданки'] },
-  { id: 'soups', name: ['Soups', 'Супи'] },
-  { id: 'baking', name: ['Baking', 'Випічка'] },
-  { id: 'meat', name: ['Meat', 'Мʼясо'] },
-  { id: 'desserts', name: ['Desserts', 'Десерти'] },
-  { id: 'salads', name: ['Salads', 'Салати'] },
-  { id: 'sides', name: ['Side dishes', 'Гарніри'] },
-  { id: 'sauces', name: ['Sauces', 'Соуси'] },
-  { id: 'drinks', name: ['Drinks', 'Напої'] },
-  { id: 'preserves', name: ['Preserves', 'Заготовки'] },
+  {
+    "id": "breakfast",
+    "name": "Breakfast"
+  },
+  {
+    "id": "soups",
+    "name": "Soups"
+  },
+  {
+    "id": "baking",
+    "name": "Baking"
+  },
+  {
+    "id": "meat",
+    "name": "Meat"
+  },
+  {
+    "id": "desserts",
+    "name": "Desserts"
+  },
+  {
+    "id": "salads",
+    "name": "Salads"
+  },
+  {
+    "id": "sides",
+    "name": "Side dishes"
+  },
+  {
+    "id": "sauces",
+    "name": "Sauces"
+  },
+  {
+    "id": "drinks",
+    "name": "Drinks"
+  },
+  {
+    "id": "preserves",
+    "name": "Preserves"
+  }
 ]
 
 export const SAMPLE_RECIPES: readonly Recipe[] = [
   {
-    id: 'syrnyky',
-    title: ['Syrnyky with vanilla', 'Сирники з ваніллю'],
-    categoryId: 'breakfast',
-    minutes: 25,
-    servings: 4,
-    ingredients: [
-      { name: ['Farmer cheese', 'Сир кисломолочний'], amount: ['500 g', '500 г'] },
-      { name: ['Egg', 'Яйце'], amount: ['1', '1 шт.'] },
-      { name: ['Flour', 'Борошно'], amount: ['3 tbsp', '3 ст. л.'] },
-      { name: ['Sugar and vanilla sugar', 'Цукор і ванільний цукор'], amount: ['to taste', 'за смаком'] },
+    "id": "syrnyky",
+    "title": "Syrnyky with vanilla",
+    "categoryId": "breakfast",
+    "minutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Farmer cheese",
+        "amount": 500,
+        "unit": "g"
+      },
+      {
+        "name": "Egg",
+        "amount": 1,
+        "unit": "pcs"
+      },
+      {
+        "name": "Flour",
+        "amount": 3,
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar and vanilla sugar",
+        "amount": null,
+        "unit": "taste"
+      }
     ],
-    method: [
-      'Mash the cheese with the egg and sugar, add the flour. The dough must not stick to your hands. Shape small rounds, dust with flour and fry over medium heat until golden. Serve with sour cream and berries.',
-      'Перетерти сир з яйцем і цукром, додати борошно. Тісто не має липнути до рук. Зліпити кружальця, обкачати в борошні й смажити на середньому вогні до золотавої скоринки. Подавати зі сметаною та ягодами.',
-    ],
+    "method": "Mash the cheese with the egg and sugar, add the flour. The dough must not stick to your hands. Shape small rounds, dust with flour and fry over medium heat until golden. Serve with sour cream and berries."
   },
   {
-    id: 'borshch',
-    title: ['Borshch with garlic buns', 'Борщ із пампушками'],
-    categoryId: 'soups',
-    minutes: 90,
-    servings: 6,
-    ingredients: [
-      { name: ['Beetroot', 'Буряк'], amount: ['2', '2 шт.'] },
-      { name: ['Cabbage', 'Капуста'], amount: ['300 g', '300 г'] },
-      { name: ['Potatoes', 'Картопля'], amount: ['3', '3 шт.'] },
-      { name: ['Beans', 'Квасоля'], amount: ['1 cup', '1 склянка'] },
-      { name: ['Garlic', 'Часник'], amount: ['3 cloves', '3 зубчики'] },
+    "id": "borshch",
+    "title": "Borshch with garlic buns",
+    "categoryId": "soups",
+    "minutes": 90,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Beetroot",
+        "amount": 2,
+        "unit": "pcs"
+      },
+      {
+        "name": "Cabbage",
+        "amount": 300,
+        "unit": "g"
+      },
+      {
+        "name": "Potatoes",
+        "amount": 3,
+        "unit": "pcs"
+      },
+      {
+        "name": "Beans",
+        "amount": 1,
+        "unit": "cup"
+      },
+      {
+        "name": "Garlic",
+        "amount": 3,
+        "unit": "clove"
+      }
     ],
-    method: [
-      'Simmer the beans until soft. Stew grated beetroot with a spoon of vinegar. Add potatoes, then cabbage, then the beetroot. Rest for half an hour before serving with garlic buns.',
-      'Зварити квасолю до мʼякості. Натертий буряк протушкувати з ложкою оцту. Додати картоплю, потім капусту, потім буряк. Дати настоятися пів години й подавати з часниковими пампушками.',
-    ],
+    "method": "Simmer the beans until soft. Stew grated beetroot with a spoon of vinegar. Add potatoes, then cabbage, then the beetroot. Rest for half an hour before serving with garlic buns."
   },
   {
-    id: 'sharlotka',
-    title: ['Apple sharlotka with cinnamon', 'Шарлотка з корицею'],
-    categoryId: 'baking',
-    minutes: 50,
-    servings: 8,
-    ingredients: [
-      { name: ['Tart apples', 'Яблука кислі'], amount: ['4', '4 шт.'] },
-      { name: ['Eggs', 'Яйця'], amount: ['4', '4 шт.'] },
-      { name: ['Sugar', 'Цукор'], amount: ['180 g', '180 г'] },
-      { name: ['Flour', 'Борошно'], amount: ['160 g', '160 г'] },
-      { name: ['Cinnamon', 'Кориця'], amount: ['1 tsp', '1 ч. л.'] },
+    "id": "sharlotka",
+    "title": "Apple sharlotka with cinnamon",
+    "categoryId": "baking",
+    "minutes": 50,
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "Tart apples",
+        "amount": 4,
+        "unit": "pcs"
+      },
+      {
+        "name": "Eggs",
+        "amount": 4,
+        "unit": "pcs"
+      },
+      {
+        "name": "Sugar",
+        "amount": 180,
+        "unit": "g"
+      },
+      {
+        "name": "Flour",
+        "amount": 160,
+        "unit": "g"
+      },
+      {
+        "name": "Cinnamon",
+        "amount": 1,
+        "unit": "tsp"
+      }
     ],
-    method: [
-      'Beat the eggs with sugar until fluffy. Gently fold in the flour. Slice the apples, toss with cinnamon, pour the batter over. Bake for 40 minutes at 180°C.',
-      'Збити яйця з цукром до пишної піни. Обережно ввести борошно. Яблука нарізати часточками, пересипати корицею, залити тістом. Пекти 40 хв при 180°.',
-    ],
+    "method": "Beat the eggs with sugar until fluffy. Gently fold in the flour. Slice the apples, toss with cinnamon, pour the batter over. Bake for 40 minutes at 180°C."
   },
   {
-    id: 'varenyky',
-    title: ['Varenyky with cherries', 'Вареники з вишнями'],
-    categoryId: 'desserts',
-    minutes: 60,
-    servings: 4,
-    ingredients: [
-      { name: ['Flour', 'Борошно'], amount: ['400 g', '400 г'] },
-      { name: ['Kefir', 'Кефір'], amount: ['200 ml', '200 мл'] },
-      { name: ['Cherries', 'Вишні'], amount: ['400 g', '400 г'] },
-      { name: ['Sugar', 'Цукор'], amount: ['4 tbsp', '4 ст. л.'] },
+    "id": "varenyky",
+    "title": "Varenyky with cherries",
+    "categoryId": "desserts",
+    "minutes": 60,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Flour",
+        "amount": 400,
+        "unit": "g"
+      },
+      {
+        "name": "Kefir",
+        "amount": 200,
+        "unit": "ml"
+      },
+      {
+        "name": "Cherries",
+        "amount": 400,
+        "unit": "g"
+      },
+      {
+        "name": "Sugar",
+        "amount": 4,
+        "unit": "tbsp"
+      }
     ],
-    method: [
-      'Knead a soft dough with kefir and let it rest. Roll out, cut rounds, fill with pitted cherries and sugar. Boil for 3 minutes after they float. Serve with sour cream.',
-      'Замісити мʼяке тісто на кефірі й дати відпочити. Розкачати, вирізати кружальця, покласти вишні без кісточок і цукор. Варити 3 хвилини після спливання. Подавати зі сметаною.',
-    ],
+    "method": "Knead a soft dough with kefir and let it rest. Roll out, cut rounds, fill with pitted cherries and sugar. Boil for 3 minutes after they float. Serve with sour cream."
   },
   {
-    id: 'pumpkin-soup',
-    title: ['Pumpkin cream soup', 'Гарбузовий крем-суп'],
-    categoryId: 'soups',
-    minutes: 40,
-    servings: 4,
-    ingredients: [
-      { name: ['Pumpkin', 'Гарбуз'], amount: ['700 g', '700 г'] },
-      { name: ['Cream', 'Вершки'], amount: ['150 ml', '150 мл'] },
-      { name: ['Ginger', 'Імбир'], amount: ['1 tsp', '1 ч. л.'] },
-      { name: ['Pumpkin seeds', 'Гарбузове насіння'], amount: ['a handful', 'жменя'] },
+    "id": "pumpkin-soup",
+    "title": "Pumpkin cream soup",
+    "categoryId": "soups",
+    "minutes": 40,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Pumpkin",
+        "amount": 700,
+        "unit": "g"
+      },
+      {
+        "name": "Cream",
+        "amount": 150,
+        "unit": "ml"
+      },
+      {
+        "name": "Ginger",
+        "amount": 1,
+        "unit": "tsp"
+      },
+      {
+        "name": "Pumpkin seeds",
+        "amount": null,
+        "unit": "handful"
+      }
     ],
-    method: [
-      'Roast the pumpkin until soft, blend with hot stock and ginger. Stir in the cream and warm through. Sprinkle with toasted seeds.',
-      'Запекти гарбуз до мʼякості, збити блендером з гарячим бульйоном та імбиром. Влити вершки й прогріти. Посипати підсмаженим насінням.',
-    ],
+    "method": "Roast the pumpkin until soft, blend with hot stock and ginger. Stir in the cream and warm through. Sprinkle with toasted seeds."
   },
   {
-    id: 'deruny',
-    title: ['Deruny with sour cream', 'Деруни зі сметаною'],
-    categoryId: 'breakfast',
-    minutes: 35,
-    servings: 4,
-    ingredients: [
-      { name: ['Potatoes', 'Картопля'], amount: ['6', '6 шт.'] },
-      { name: ['Onion', 'Цибуля'], amount: ['1', '1 шт.'] },
-      { name: ['Egg', 'Яйце'], amount: ['1', '1 шт.'] },
-      { name: ['Flour', 'Борошно'], amount: ['2 tbsp', '2 ст. л.'] },
+    "id": "deruny",
+    "title": "Deruny with sour cream",
+    "categoryId": "breakfast",
+    "minutes": 35,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potatoes",
+        "amount": 6,
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "amount": 1,
+        "unit": "pcs"
+      },
+      {
+        "name": "Egg",
+        "amount": 1,
+        "unit": "pcs"
+      },
+      {
+        "name": "Flour",
+        "amount": 2,
+        "unit": "tbsp"
+      }
     ],
-    method: [
-      'Grate the potatoes and onion finely, squeeze out the juice. Mix with the egg and flour, salt. Fry thin pancakes until crisp on both sides.',
-      'Натерти картоплю й цибулю на дрібній тертці, відтиснути сік. Змішати з яйцем і борошном, посолити. Смажити тонкі оладки до хрусткої скоринки з обох боків.',
-    ],
+    "method": "Grate the potatoes and onion finely, squeeze out the juice. Mix with the egg and flour, salt. Fry thin pancakes until crisp on both sides."
   },
   {
-    id: 'honey-chicken',
-    title: ['Honey glazed chicken', 'Курка в медовій глазурі'],
-    categoryId: 'meat',
-    minutes: 55,
-    servings: 4,
-    ingredients: [
-      { name: ['Chicken thighs', 'Курячі стегна'], amount: ['800 g', '800 г'] },
-      { name: ['Honey', 'Мед'], amount: ['2 tbsp', '2 ст. л.'] },
-      { name: ['Mustard', 'Гірчиця'], amount: ['1 tbsp', '1 ст. л.'] },
-      { name: ['Garlic', 'Часник'], amount: ['2 cloves', '2 зубчики'] },
+    "id": "honey-chicken",
+    "title": "Honey glazed chicken",
+    "categoryId": "meat",
+    "minutes": 55,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Chicken thighs",
+        "amount": 800,
+        "unit": "g"
+      },
+      {
+        "name": "Honey",
+        "amount": 2,
+        "unit": "tbsp"
+      },
+      {
+        "name": "Mustard",
+        "amount": 1,
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic",
+        "amount": 2,
+        "unit": "clove"
+      }
     ],
-    method: [
-      'Mix honey, mustard and crushed garlic. Coat the chicken and leave for 20 minutes. Bake at 200°C for 35 minutes, basting with the juices.',
-      'Змішати мед, гірчицю й подрібнений часник. Обмазати курку й залишити на 20 хвилин. Запікати при 200° 35 хвилин, поливаючи соком.',
-    ],
+    "method": "Mix honey, mustard and crushed garlic. Coat the chicken and leave for 20 minutes. Bake at 200°C for 35 minutes, basting with the juices."
   },
   {
-    id: 'zapikanka',
-    title: ['Cottage cheese bake', 'Сирна запіканка'],
-    categoryId: 'desserts',
-    minutes: 45,
-    servings: 6,
-    ingredients: [
-      { name: ['Farmer cheese', 'Сир кисломолочний'], amount: ['600 g', '600 г'] },
-      { name: ['Semolina', 'Манка'], amount: ['3 tbsp', '3 ст. л.'] },
-      { name: ['Eggs', 'Яйця'], amount: ['2', '2 шт.'] },
-      { name: ['Raisins', 'Родзинки'], amount: ['50 g', '50 г'] },
+    "id": "zapikanka",
+    "title": "Cottage cheese bake",
+    "categoryId": "desserts",
+    "minutes": 45,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Farmer cheese",
+        "amount": 600,
+        "unit": "g"
+      },
+      {
+        "name": "Semolina",
+        "amount": 3,
+        "unit": "tbsp"
+      },
+      {
+        "name": "Eggs",
+        "amount": 2,
+        "unit": "pcs"
+      },
+      {
+        "name": "Raisins",
+        "amount": 50,
+        "unit": "g"
+      }
     ],
-    method: [
-      'Blend the cheese with eggs, sugar and semolina, fold in the raisins. Leave for 15 minutes, then bake at 180°C for 35 minutes.',
-      'Збити сир з яйцями, цукром і манкою, вмішати родзинки. Залишити на 15 хвилин і пекти при 180° 35 хвилин.',
-    ],
-  },
+    "method": "Blend the cheese with eggs, sugar and semolina, fold in the raisins. Leave for 15 minutes, then bake at 180°C for 35 minutes."
+  }
 ]

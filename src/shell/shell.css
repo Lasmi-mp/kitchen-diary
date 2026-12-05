@@ -160,6 +160,11 @@
     font-size: 0.75rem;
   }
 
+  /* The floating button would cover the form it leads to */
+  .kd-shell[data-editing] .kd-new {
+    display: none;
+  }
+
   .kd-new {
     position: absolute;
     right: max(18px, env(safe-area-inset-right));
@@ -245,5 +250,36 @@
 @media (min-width: 1024px) {
   .kd-shell {
     padding: 32px 40px 56px;
+  }
+}
+
+/* Narrower than a full desktop: the name and the button share the first row,
+   the index tabs move to a row of their own right above the page */
+@media (min-width: 600px) and (max-width: 1099px) {
+  .kd-shell {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .kd-nav {
+    display: contents;
+  }
+
+  .kd-new {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    margin: 0 8px 12px 0;
+  }
+
+  .kd-nav-list {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: 20px;
+    align-items: flex-end;
+  }
+
+  .kd-main {
+    grid-row: 3;
   }
 }

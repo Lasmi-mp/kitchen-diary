@@ -1,8 +1,10 @@
-import { t, useLang, type Lang } from '../i18n'
-import { categoryName, loc, type Recipe } from '../data/library'
+import { t, useLang } from '../i18n'
+import type { StringKey } from '../i18n/strings'
+import { categoryName, type Ingredient, type Recipe } from '../data/library'
 import './recipe.css'
 
-export function formatTime(minutes: number): string {
+export function formatTime(minutes: number | null): string {
+  if (!minutes) return ''
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   if (h === 0) return t('time.min', { m })
@@ -10,42 +12,53 @@ export function formatTime(minutes: number): string {
   return t('time.hourmin', { h, m })
 }
 
-export function recipeMeta(recipe: Recipe, lang: Lang): string {
+export function formatAmount(item: Ingredient): string {
+  const unit = t(`unit.${item.unit}` as StringKey)
+  return item.amount === null ? unit : `${item.amount} ${unit}`
+}
+
+export function recipeMeta(recipe: Recipe): string {
   return [
-    categoryName(recipe.categoryId, lang),
+    categoryName(recipe.categoryId),
     formatTime(recipe.minutes),
-    t('recipe.servings', { n: recipe.servings }),
-  ].join(' · ')
+    recipe.servings ? t('recipe.servings', { n: recipe.servings }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** One recipe written on a notebook page. `headingLevel` 1 on its own screen, 2 inside the list. */
 export function RecipeView({ recipe, headingLevel }: { recipe: Recipe; headingLevel: 1 | 2 }) {
-  const lang = useLang()
+  useLang()
   const Title = headingLevel === 1 ? 'h1' : 'h2'
   const Section = headingLevel === 1 ? 'h2' : 'h3'
+  const meta = recipeMeta(recipe)
   return (
     <article className="kd-recipe">
-      <div className="kd-recipe-top">
-        <div className="kd-recipe-heading">
-          <p className="kd-label kd-label-accent">{recipeMeta(recipe, lang)}</p>
-          <Title className="kd-recipe-title">{loc(recipe.title, lang)}</Title>
-        </div>
-        <p className="kd-photo">{t('recipe.photo')}</p>
-      </div>
-      <Section className="kd-label">{t('recipe.ingredients')}</Section>
-      <ul className="kd-ingredients kd-ruled">
-        {recipe.ingredients.map((item) => (
-          <li key={item.name[0]}>
-            <label className="kd-ingredient">
-              <input type="checkbox" />
-              <span className="kd-ingredient-name">{loc(item.name, lang)}</span>
-              <span className="kd-ingredient-amount">{loc(item.amount, lang)}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <Section className="kd-label">{t('recipe.method')}</Section>
-      <p className="kd-method kd-ruled">{loc(recipe.method, lang)}</p>
+      {meta && <p className="kd-label kd-label-accent">{meta}</p>}
+      <Title className="kd-recipe-title">{recipe.title}</Title>
+      {recipe.ingredients.length > 0 && (
+        <>
+          <Section className="kd-label">{t('recipe.ingredients')}</Section>
+          <ul className="kd-ingredients kd-ruled">
+            {recipe.ingredients.map((item, index) => (
+              <li key={index}>
+                <label className="kd-ingredient">
+                  <input type="checkbox" />
+                  <span className="kd-ingredient-name">{item.name}</span>
+                  <span className="kd-ingredient-amount">{formatAmount(item)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {recipe.method && (
+        <>
+          <Section className="kd-label">{t('recipe.method')}</Section>
+          <p className="kd-method kd-ruled">{recipe.method}</p>
+        </>
+      )}
     </article>
   )
 }

@@ -7,7 +7,7 @@ import './shell.css'
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   useLang()
   return (
-    <div className="kd-shell">
+    <div className="kd-shell" data-editing={route.name === 'new' || route.name === 'edit' ? 'true' : undefined}>
       <header className="kd-head">
         <p className="kd-brand">{t('app.title')}</p>
       </header>

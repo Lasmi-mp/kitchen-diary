@@ -120,3 +120,43 @@ test('порожній зошит: запрошення додати перши�
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   expect(within(screen.getByRole('main')).getByRole('link', { name: /new recipe/i })).toHaveAttribute('href', '#/new');
 });
+
+test('новий рецепт: без назви не зберігається, з назвою зʼявляється в зошиті й на пристрої', () => {
+  render(<App />);
+  go('#/new');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByRole('alert')).toHaveTextContent(/give the recipe a name/i);
+  fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Okroshka' } });
+  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'soups' } });
+  fireEvent.change(screen.getByLabelText('Time, min'), { target: { value: '20' } });
+  fireEvent.change(screen.getByLabelText('Ingredient 1'), { target: { value: 'Kefir' } });
+  fireEvent.change(screen.getByLabelText('Amount 1'), { target: { value: '0,5' } });
+  fireEvent.change(screen.getByLabelText('Unit 1'), { target: { value: 'l' } });
+  fireEvent.click(screen.getByRole('button', { name: /add ingredient/i }));
+  expect(screen.getByLabelText('Ingredient 2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  act(() => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+  expect(location.hash).toMatch(/^#\/recipe\/[A-Za-z0-9_-]+$/);
+  expect(screen.getByRole('heading', { level: 1, name: 'Okroshka' })).toBeInTheDocument();
+  expect(screen.getByRole('main')).toHaveTextContent('Soups · 20 min');
+  expect(screen.getByRole('main')).toHaveTextContent('0.5 l');
+  const stored = JSON.parse(localStorage.getItem('kd.library') ?? '{}');
+  expect(stored.recipes).toHaveLength(9);
+  expect(stored.categories).toHaveLength(10);
+});
+
+test('рецепт можна відредагувати й видалити після підтвердження', () => {
+  render(<App />);
+  go('#/recipe/deruny');
+  expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '#/recipe/deruny/edit');
+  go('#/recipe/deruny/edit');
+  expect(screen.getByLabelText('Recipe name')).toHaveValue('Deruny with sour cream');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete recipe' }));
+  expect(screen.getByLabelText('Recipe name')).toBeInTheDocument();
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete recipe' }));
+  act(() => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+  expect(screen.getByRole('main')).toHaveTextContent('Contents · 7');
+  confirm.mockRestore();
+});

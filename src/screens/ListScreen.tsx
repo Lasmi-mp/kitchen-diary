@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
-import {
-  allCategories,
-  allRecipes,
-  categoryName,
-  filterRecipes,
-  loc,
-  suggestCategories,
-} from '../data/library'
+import { categoryName, filterRecipes, suggestCategories, useLibrary } from '../data/library'
 import { routeToHash } from '../router/hash'
 import { RecipeView, formatTime } from './RecipeView'
 import './list.css'
@@ -16,7 +9,8 @@ const SEARCH_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
 
 export function ListScreen() {
-  const lang = useLang()
+  useLang()
+  const { recipes: library, categories } = useLibrary()
   const [query, setQuery] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -39,9 +33,8 @@ export function ListScreen() {
     }
   }, [open])
 
-  const library = allRecipes()
-  const recipes = filterRecipes(query, categoryId, lang)
-  const suggestions = categoryId ? [] : suggestCategories(query, lang)
+  const recipes = filterRecipes(query, categoryId)
+  const suggestions = categoryId ? [] : suggestCategories(query)
   const count = (id: string | null) =>
     id ? library.filter((recipe) => recipe.categoryId === id).length : library.length
 
@@ -53,7 +46,7 @@ export function ListScreen() {
 
   const options: { id: string | null; label: string }[] = [
     { id: null, label: t('list.category.all') },
-    ...allCategories().map((category) => ({ id: category.id as string | null, label: loc(category.name, lang) })),
+    ...categories.map((category) => ({ id: category.id as string | null, label: category.name })),
   ]
 
   if (library.length === 0) {
@@ -91,7 +84,7 @@ export function ListScreen() {
               onClick={() => setOpen(!open)}
             >
               <span className="kd-cat-prefix">{t('list.category')}: </span>
-              {categoryId ? categoryName(categoryId, lang) : t('list.category.all')}
+              {categoryId ? categoryName(categoryId) : t('list.category.all')}
               <span aria-hidden="true"> ▾</span>
             </button>
           </div>
@@ -124,7 +117,7 @@ export function ListScreen() {
                 className="kd-suggest-chip"
                 onClick={() => choose(category.id, true)}
               >
-                {t('list.category')}: {loc(category.name, lang)}
+                {t('list.category')}: {category.name}
               </button>
             ))}
           </p>
@@ -134,7 +127,7 @@ export function ListScreen() {
           {t('list.contents', { n: recipes.length })}
           {categoryId && (
             <button type="button" className="kd-clear" onClick={() => choose(null)}>
-              {categoryName(categoryId, lang)} ✕
+              {categoryName(categoryId)} ✕
               <span className="kd-visually-hidden"> {t('list.category.clear')}</span>
             </button>
           )}
@@ -145,7 +138,7 @@ export function ListScreen() {
             {recipes.map((recipe) => (
               <li key={recipe.id}>
                 <a className="kd-toc-row" href={routeToHash({ name: 'recipe', id: recipe.id })}>
-                  <span className="kd-toc-name">{loc(recipe.title, lang)}</span>
+                  <span className="kd-toc-name">{recipe.title}</span>
                   <span className="kd-toc-dots" aria-hidden="true" />
                   <span className="kd-toc-time">{formatTime(recipe.minutes)}</span>
                 </a>
@@ -158,7 +151,7 @@ export function ListScreen() {
       </section>
 
       {recipes.length > 0 && (
-        <section className="kd-page kd-page-preview" aria-label={loc(recipes[0].title, lang)}>
+        <section className="kd-page kd-page-preview" aria-label={recipes[0].title}>
           <RecipeView recipe={recipes[0]} headingLevel={2} />
         </section>
       )}
