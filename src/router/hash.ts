@@ -7,6 +7,7 @@ export type Route =
   | { name: 'new' }
   | { name: 'categories' }
   | { name: 'settings' }
+  | { name: 'trash' }
   | { name: 'shared'; id: string };
 
 const LIST: Route = { name: 'list' };
@@ -22,6 +23,7 @@ export function parseRoute(hash: string): Route {
     if (head === 'new') return { name: 'new' };
     if (head === 'categories') return { name: 'categories' };
     if (head === 'settings') return { name: 'settings' };
+    if (head === 'trash') return { name: 'trash' };
   } else if (head === 'recipe' && ID.test(id)) {
     if (parts.length === 2) return { name: 'recipe', id };
     if (parts.length === 3 && tail === 'edit') return { name: 'edit', id };
@@ -39,6 +41,7 @@ export function routeToHash(route: Route): string {
     case 'new': return '#/new';
     case 'categories': return '#/categories';
     case 'settings': return '#/settings';
+    case 'trash': return '#/trash';
     case 'shared': return `#/s/${route.id}`;
   }
 }

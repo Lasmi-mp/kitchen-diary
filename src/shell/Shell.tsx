@@ -4,8 +4,12 @@ import { routeToHash, type Route } from '../router/hash'
 import { NAV_ITEMS } from './nav-items'
 import './shell.css'
 
+/** The trash is reached from Settings, so Settings stays marked while it is open. */
+const SECTION_OF: Partial<Record<Route['name'], Route['name']>> = { trash: 'settings' }
+
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   useLang()
+  const section = SECTION_OF[route.name] ?? route.name
   return (
     <div className="kd-shell" data-editing={route.name === 'new' || route.name === 'edit' ? 'true' : undefined}>
       <header className="kd-head">
@@ -18,7 +22,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
               <a
                 className="kd-nav-link"
                 href={routeToHash(item.route)}
-                aria-current={item.route.name === route.name ? 'page' : undefined}
+                aria-current={item.route.name === section ? 'page' : undefined}
               >
                 <span className="kd-nav-icon" dangerouslySetInnerHTML={{ __html: item.icon }} />
                 <span className="kd-nav-label">{t(item.labelKey)}</span>

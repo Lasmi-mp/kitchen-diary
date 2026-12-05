@@ -8,6 +8,7 @@ import { EditorScreen } from './screens/EditorScreen'
 import { CategoriesScreen } from './screens/CategoriesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SharedScreen } from './screens/SharedScreen'
+import { TrashScreen } from './screens/TrashScreen'
 
 export default function App() {
   useLang()
@@ -17,10 +18,11 @@ export default function App() {
       <Shell route={route}>
         {route.name === 'list' && <ListScreen />}
         {route.name === 'recipe' && <RecipeScreen id={route.id} />}
-        {route.name === 'edit' && <EditorScreen id={route.id} />}
+        {route.name === 'edit' && <EditorScreen key={route.id} id={route.id} />}
         {route.name === 'new' && <EditorScreen />}
         {route.name === 'categories' && <CategoriesScreen />}
         {route.name === 'settings' && <SettingsScreen />}
+        {route.name === 'trash' && <TrashScreen />}
         {route.name === 'shared' && <SharedScreen id={route.id} />}
       </Shell>
       <UpdatePrompt />

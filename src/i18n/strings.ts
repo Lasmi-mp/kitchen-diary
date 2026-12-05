@@ -53,7 +53,10 @@ export const STRINGS = {
   'editor.save': ['Save', 'Зберегти'],
   'editor.cancel': ['Cancel', 'Скасувати'],
   'editor.delete': ['Delete recipe', 'Видалити рецепт'],
-  'editor.delete.confirm': ['Delete this recipe? It cannot be undone.', 'Видалити цей рецепт? Повернути його не вдасться.'],
+  'editor.delete.confirm': [
+    'Move this recipe to the trash? It stays there for {n} days and can be restored from Settings.',
+    'Перенести рецепт у кошик? Він лежатиме там {n} днів, відновити можна в Налаштуваннях.',
+  ],
   'editor.back.recipe': ['Back to the recipe', 'До рецепта'],
   'rating.difficulty': ['Difficulty', 'Складність'],
   'rating.taste': ['Taste', 'Смак'],

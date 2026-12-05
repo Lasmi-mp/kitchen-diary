@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { readLocal, writeLocal } from '../storage'
+import { HIGHLIGHT_COLORS, TEXT_COLORS } from '../domain/doc'
 import { THEME_IDS, THEMES, type ThemeId, type Tokens } from './themes'
 
 const THEME_KEY = 'kd.theme'
@@ -26,6 +27,14 @@ const VARIABLES: Record<string, (k: Tokens) => string> = {
   '--kd-shadow': (k) => k.shadow,
   '--kd-font-heading': (k) => k.fontHeading,
   '--kd-font-body': (k) => k.fontBody,
+  // Rich-text palette: the document stores a key, these variables give it a look per theme.
+  ...Object.fromEntries(
+    TEXT_COLORS.flatMap((key) => [
+      [`--kd-rt-c-${key}`, (k: Tokens) => k.rtColors[key]],
+      [`--kd-rt-d-${key}`, (k: Tokens) => k.rtDecorations[key]],
+    ]),
+  ),
+  ...Object.fromEntries(HIGHLIGHT_COLORS.map((key) => [`--kd-rt-h-${key}`, (k: Tokens) => k.rtHighlights[key]])),
 }
 
 function isThemeId(value: string | null): value is ThemeId {

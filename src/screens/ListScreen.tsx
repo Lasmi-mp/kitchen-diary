@@ -39,7 +39,7 @@ export function ListScreen() {
   const recipes = filterRecipes(query, categoryId)
   const suggestions = categoryId ? [] : suggestCategories(query)
   const count = (id: string | null) =>
-    id ? library.filter((recipe) => recipe.categoryId === id).length : library.length
+    id ? library.filter((recipe) => recipe.categoryIds.includes(id)).length : library.length
 
   const choose = (id: string | null, clearQuery = false) => {
     setCategoryId(id)

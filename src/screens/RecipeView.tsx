@@ -1,8 +1,10 @@
 import { t, useLang } from '../i18n'
-import type { StringKey } from '../i18n/strings'
-import { categoryName, patchRecipe, type Ingredient, type Recipe } from '../data/library'
+import { categoryName, patchRecipe, type Recipe } from '../data/library'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { RatingInput } from '../ui/Rating'
+import { isEmptyDoc } from '../domain/doc'
+import { RichTextView } from '../editor/RichTextView'
+import { IngredientList } from './IngredientList'
 import './recipe.css'
 
 export function formatTime(minutes: number | null): string {
@@ -14,14 +16,9 @@ export function formatTime(minutes: number | null): string {
   return t('time.hourmin', { h, m })
 }
 
-export function formatAmount(item: Ingredient): string {
-  const unit = t(`unit.${item.unit}` as StringKey)
-  return item.amount === null ? unit : `${item.amount} ${unit}`
-}
-
 export function recipeMeta(recipe: Recipe): string {
   return [
-    categoryName(recipe.categoryId),
+    recipe.categoryIds.map(categoryName).filter(Boolean).join(', '),
     formatTime(recipe.minutes),
     recipe.servings ? t('recipe.servings', { n: recipe.servings }) : '',
   ]
@@ -50,26 +47,15 @@ export function RecipeView({ recipe, headingLevel }: { recipe: Recipe; headingLe
         />
         <RatingInput kind="taste" value={recipe.taste} onChange={(taste) => patchRecipe(recipe.id, { taste })} />
       </div>
-      {recipe.ingredients.length > 0 && (
-        <>
-          <Section className="kd-label">{t('recipe.ingredients')}</Section>
-          <ul className="kd-ingredients kd-ruled">
-            {recipe.ingredients.map((item, index) => (
-              <li key={index}>
-                <label className="kd-ingredient">
-                  <input type="checkbox" />
-                  <span className="kd-ingredient-name">{item.name}</span>
-                  <span className="kd-ingredient-amount">{formatAmount(item)}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {recipe.method && (
+      <IngredientList
+        key={recipe.id}
+        recipe={recipe}
+        heading={(label) => <Section className="kd-label">{label}</Section>}
+      />
+      {!isEmptyDoc(recipe.content) && (
         <>
           <Section className="kd-label">{t('recipe.method')}</Section>
-          <p className="kd-method kd-ruled">{recipe.method}</p>
+          <RichTextView doc={recipe.content} />
         </>
       )}
     </article>

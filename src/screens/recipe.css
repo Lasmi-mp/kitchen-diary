@@ -81,10 +81,9 @@
   align-items: center;
   gap: 12px;
   min-height: 36px;
-  cursor: pointer;
 }
 
-.kd-ingredient input {
+.kd-ingredient input[type='checkbox'] {
   flex: none;
   width: 22px;
   height: 22px;
@@ -97,9 +96,141 @@
   min-width: 0;
 }
 
-.kd-ingredient input:checked ~ span {
+.kd-ingredient-check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  cursor: pointer;
+  position: relative;
+}
+
+/* Rows keep the 36 px rhythm of the ruled paper; the tap area reaches 44 px */
+.kd-ingredient-check::after,
+.kd-scale-field::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.kd-ingredient:has(input[type='checkbox']:checked) :is(.kd-ingredient-name, .kd-ingredient-amount, .kd-scale-field) {
   color: var(--kd-text-muted);
   text-decoration: line-through;
+}
+
+.kd-ingredient-group {
+  margin: 0;
+  min-height: 36px;
+  display: flex;
+  align-items: flex-end;
+  font-weight: 700;
+  color: var(--kd-accent);
+}
+
+.kd-scale-head {
+  margin-top: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kd-scale-toggle {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-scale-toggle[aria-pressed='true'] {
+  color: var(--kd-surface);
+  background: var(--kd-accent);
+}
+
+.kd-scale-panel {
+  padding: 8px 0 4px;
+}
+
+.kd-scale-servings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.kd-scale-step {
+  width: 44px;
+  height: 44px;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.kd-scale-step:disabled {
+  color: var(--kd-text-muted);
+  cursor: default;
+}
+
+.kd-scale-hint,
+.kd-scale-note {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-scale-field {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  cursor: text;
+}
+
+.kd-scale-approx {
+  color: var(--kd-text-muted);
+}
+
+.kd-scale-input {
+  width: 3em;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed var(--kd-accent);
+  border-radius: 0;
+}
+
+.kd-scale-input:focus-visible {
+  outline: none;
+  border-bottom-style: solid;
+  box-shadow: 0 2px 0 var(--kd-accent);
+}
+
+.kd-scale-input-servings {
+  width: 3em;
+  height: 44px;
+  text-align: center;
 }
 
 .kd-method {
@@ -110,6 +241,7 @@
 .kd-back {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   font-weight: 700;
   color: var(--kd-accent);

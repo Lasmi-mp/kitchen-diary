@@ -60,7 +60,8 @@
 .kd-cat-button {
   flex: none;
   max-width: 55%;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,4 +321,17 @@
     padding-left: 44px;
     border-left: 2px solid var(--kd-border);
   }
+}
+
+/* On wide screens a contents row sits on one 36px rule; its tap area still reaches 44px. */
+.kd-toc-row,
+.kd-toc-heart {
+  position: relative;
+}
+
+.kd-toc-row::after,
+.kd-toc-heart::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
