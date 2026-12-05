@@ -3,6 +3,9 @@ import { THEME_IDS } from '../theme/themes'
 import { setThemeId, useThemeId } from '../theme/apply'
 import { useTrash } from '../data/library'
 import { routeToHash } from '../router/hash'
+import { SyncPanel } from '../ui/SyncPanel'
+import { NUTRITION_SOURCE } from '../data/nutrition'
+import { BackupPanel } from './BackupPanel'
 import './settings.css'
 
 const LANGS: readonly Lang[] = ['en', 'uk']
@@ -46,6 +49,8 @@ export function SettingsScreen() {
           ))}
         </div>
       </section>
+      <SyncPanel />
+      <BackupPanel />
       <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-trash">
         <h2 id="kd-settings-trash" className="kd-settings-heading">{t('trash.title')}</h2>
         <div className="kd-choices">
@@ -53,6 +58,15 @@ export function SettingsScreen() {
             {t('settings.trash.open', { n: trash.length })}
           </a>
         </div>
+      </section>
+      <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-about">
+        <h2 id="kd-settings-about" className="kd-settings-heading">{t('settings.about')}</h2>
+        <p className="kd-settings-note">
+          {lang === 'uk' ? NUTRITION_SOURCE.creditUk : NUTRITION_SOURCE.creditEn}{' '}
+          <a href={NUTRITION_SOURCE.url} target="_blank" rel="noopener noreferrer">
+            {t('settings.about.source')}
+          </a>
+        </p>
       </section>
     </div>
   )

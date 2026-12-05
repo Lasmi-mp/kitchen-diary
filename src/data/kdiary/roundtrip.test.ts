@@ -380,12 +380,52 @@ describe('review round 2: writer and planner regressions', () => {
     expect(docImageIds(own.put[0].content)).toEqual(['img-a'])
   })
 
-  it('dates from a clock that ran ahead are clamped to now or the export moment', () => {
+  it('dates from a clock that ran ahead are clamped to the local now, whatever exportedAt says', () => {
     const future = recipe({ id: 'fut', created: NOW + 10 * 86_400_000, updated: NOW + 20 * 86_400_000 })
     const parsed = readKdiary(exportBackup({ recipes: [future], categories: [], settings: {}, images: [], now: NOW, appVersion: '1' }))
     const plan = planBackupRestore(parsed, { recipes: [], categories: [] }, 'skip', { newId: ids(), now: NOW - 5 })
-    expect(plan.put[0].created).toBe(NOW)
-    expect(plan.put[0].updated).toBe(NOW)
+    expect(plan.put[0].created).toBe(NOW - 5)
+    expect(plan.put[0].updated).toBe(NOW - 5)
+    // A hostile file claiming a far-future export moment changes nothing.
+    const hostile: ParsedFile = { ...parsed, exportedAt: '2999-01-01T00:00:00.000Z' }
+    const again = planBackupRestore(hostile, { recipes: [], categories: [] }, 'replace-newer', { newId: ids(), now: NOW })
+    expect(again.put[0].updated).toBe(NOW)
+    expect(again.put[0].created).toBe(NOW)
+  })
+
+  /** A file with recipes X (owning picture p) and Y (showing p too), against a local X owning p. */
+  function crossOwner(strategy: 'skip' | 'replace-newer', localUpdated: number) {
+    const x = recipe({ id: 'rx', title: 'X', updated: NOW - 1_000 })
+    const y = recipe({ id: 'ry', title: 'Y', content: { type: 'doc', content: [{ type: 'image', attrs: { imageId: 'p' } }] } })
+    const pic = { id: 'p', recipeId: 'rx', mime: 'image/png', width: 2, height: 2, bytes: imageBytes('image/png', 40, 3) }
+    const parsed = readKdiary(exportBackup({ recipes: [x, y], categories: [], settings: {}, images: [pic], now: NOW, appVersion: '1' }))
+    expect(parsed.images.map((i) => [i.id, i.recipeId])).toEqual([['p', 'rx']])
+    const localX = recipe({ id: 'rx', title: 'X here', updated: localUpdated, imageIds: ['p'] })
+    return planBackupRestore(parsed, { recipes: [localX], categories: [], images: [{ id: 'p', recipeId: 'rx' }] }, strategy, {
+      newId: ids('z'),
+      now: NOW,
+    })
+  }
+
+  it('a picture of a local recipe the plan skips is never overwritten through another recipe', () => {
+    for (const [strategy, localUpdated] of [
+      ['skip', NOW - 50_000],
+      ['replace-newer', NOW],
+    ] as const) {
+      const plan = crossOwner(strategy, localUpdated)
+      expect(plan.put.map((r) => r.id)).toEqual(['ry'])
+      const written = new Set(plan.put.map((r) => r.id))
+      expect(plan.images.every((i) => written.has(i.recipeId))).toBe(true)
+      expect(plan.images.map((i) => [i.id, i.recipeId])).toEqual([['z-1', 'ry']])
+      expect(docImageIds(plan.put[0].content)).toEqual(['z-1'])
+    }
+  })
+
+  it('a picture keeps its id when its owner is written and already owns it here', () => {
+    const plan = crossOwner('replace-newer', NOW - 50_000)
+    expect(plan.put.map((r) => r.id).sort()).toEqual(['rx', 'ry'])
+    expect(plan.images.map((i) => [i.id, i.recipeId])).toEqual([['p', 'rx']])
+    expect(docImageIds(plan.put.find((r) => r.id === 'ry')!.content)).toEqual(['p'])
   })
 
   it('a shared file carries no ZIP dates of the moment of sharing', () => {

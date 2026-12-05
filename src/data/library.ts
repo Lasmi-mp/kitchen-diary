@@ -1351,7 +1351,13 @@ export async function importRecords(input: ImportInput, options: ImportOptions):
     if (added.length > 0) nextCategories = [...categories, ...added]
   }
   const nextMeta = nextCategories ? { updated: Math.max(now, categoriesMeta.updated + 1), dirty: true } : categoriesMeta
-  const images = (input.images ?? []).map((raw) => normalizeImage(raw, now)).filter((item): item is StoredImage => item !== null)
+  const writtenIds = new Set(put.map((item) => item.id))
+  const images = (input.images ?? [])
+    .map((raw) => normalizeImage(raw, now))
+    .filter((item): item is StoredImage => item !== null)
+    // A picture of a recipe the merge skipped (the one here is as new or newer) is not written:
+    // it would overwrite or orphan pictures of the recipe that stays.
+    .filter((item) => options.mode !== 'merge' || !incoming.has(item.recipeId) || writtenIds.has(item.recipeId))
 
   const replaced = new Map(put.map((item) => [item.id, item]))
   const nextRecords = [
@@ -1467,4 +1473,29 @@ export async function reloadLibrary(what: ReloadWhat = {}): Promise<void> {
     console.error('Kitchen Diary: could not re-read the diary', error)
   }
   publish()
+}
+
+// ---------------------------------------------------------------- backup restore (stage 6 screens)
+
+/** Every recipe record, purged tombstones included. Restoring a backup plans against these: a
+    restored recipe must outrank its tombstone, or the merge would skip it and the next sync would
+    delete it again. */
+export function allRecipeRecords(): readonly Recipe[] {
+  return records
+}
+
+/** Id and owner of every stored picture, read from the owner index so no picture is loaded. A
+    restore plan needs them so an incoming picture can never overwrite one of another recipe. */
+export async function imageOwners(): Promise<{ id: string; recipeId: string }[]> {
+  if (mode.kind !== 'idb') return []
+  const { db } = mode
+  return enqueue(async () => {
+    const owners: { id: string; recipeId: string }[] = []
+    let cursor = await db.transaction('images').store.index('recipeId').openKeyCursor()
+    while (cursor) {
+      owners.push({ id: String(cursor.primaryKey), recipeId: String(cursor.key) })
+      cursor = await cursor.continue()
+    }
+    return owners
+  })
 }

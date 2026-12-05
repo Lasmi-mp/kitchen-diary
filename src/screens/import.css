@@ -1,0 +1,190 @@
+/* Reading .kdiary files: the backup block in settings and the screen for a shared recipe.
+   Buttons are the settings' .kd-choice; only what they lack is here. */
+
+.kd-file-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kd-file-muted {
+  margin: 0;
+  color: var(--kd-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The reminder: a note in the margin, words first, colour only repeats them */
+.kd-file-remind {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--kd-accent);
+  background: var(--kd-surface);
+  border-radius: var(--kd-radius-s);
+  font-weight: 600;
+}
+
+.kd-file-error {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--kd-text);
+  border-left: 4px solid var(--kd-danger);
+  background: var(--kd-surface);
+  border-radius: var(--kd-radius-s);
+  overflow-wrap: anywhere;
+}
+
+.kd-file-ok {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--kd-success);
+  background: var(--kd-surface);
+  border-radius: var(--kd-radius-s);
+  overflow-wrap: anywhere;
+}
+
+.kd-choice-primary {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+  font-weight: 700;
+}
+
+/* The preview of a file: a card on the page */
+.kd-file-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-file-preview h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.kd-file-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.kd-file-skipped {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.kd-file-strategies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.kd-file-strategies legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.kd-file-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  background: var(--kd-bg);
+  cursor: pointer;
+}
+
+.kd-file-option:has(input:checked) {
+  border-color: var(--kd-accent);
+  background: var(--kd-surface-2);
+}
+
+.kd-file-option input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--kd-accent);
+}
+
+.kd-file-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kd-file-option-name {
+  font-weight: 600;
+}
+
+.kd-file-option-numbers {
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-file-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.kd-file-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--kd-accent);
+}
+
+progress.kd-file-progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--kd-accent);
+}
+
+/* The shared recipe's screen */
+.kd-import {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.kd-import h1 {
+  margin: 0;
+}
+
+.kd-import-from {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* The preview page: the recipe's own look, framed so it cannot pass for a saved recipe */
+.kd-import-page {
+  min-width: 0;
+  padding: 12px;
+  border: 2px dashed var(--kd-border);
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-choice[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}

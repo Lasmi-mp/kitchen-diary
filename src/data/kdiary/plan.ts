@@ -102,8 +102,9 @@ export function planBackupRestore(
   ]
 
   // A clock that ran ahead on the exporting device must not make a restored recipe win every
-  // future "last write wins" comparison.
-  const ceiling = Math.max(now, Date.parse(parsed.exportedAt) || 0)
+  // future "last write wins" comparison. Only the local clock counts: `exportedAt` comes from
+  // the file, and a far-future value there would let the file's dates through.
+  const ceiling = now
 
   const local = new Map(existing.recipes.map((recipe) => [recipe.id, recipe]))
   const localImages = new Map((existing.images ?? []).map((image) => [image.id, image.recipeId]))
@@ -145,29 +146,28 @@ export function planBackupRestore(
     }
   }
 
-  // Recipes kept under their own ids keep their pictures' ids too, except where an id would
-  // overwrite a picture of another recipe here, or where nothing in the file backs it.
+  // Recipes kept under their own ids keep their pictures' ids too, but only where that cannot
+  // touch a picture of a recipe this plan leaves alone. A picture belongs to its owner in the
+  // file when that recipe is written here, otherwise to the first written recipe showing it; it
+  // keeps its id only when the id is free here or already that same recipe's picture. Anything
+  // else gets a fresh id, so the plan never writes a picture of a local recipe it does not write.
   const putIds = new Set(asIs.map((recipe) => recipe.id))
-  const renamed = new Map<string, string>()
-  const taken = new Set<string>()
+  const decided = new Map<string, string>()
   const put: Recipe[] = []
   for (const recipe of asIs) {
     const map = new Map<string, string>()
     for (const ref of referencedImageIds(recipe)) {
       const image = files.get(ref)
       if (image) {
-        const owner = localImages.get(ref)
-        if (owner !== undefined && owner !== image.recipeId) {
-          if (!renamed.has(ref)) renamed.set(ref, newId())
-          map.set(ref, renamed.get(ref)!)
+        let id = decided.get(ref)
+        if (id === undefined) {
+          const owner = putIds.has(image.recipeId) ? image.recipeId : recipe.id
+          const here = localImages.get(ref)
+          id = here === undefined || here === owner ? ref : newId()
+          decided.set(ref, id)
+          images.push({ ...image, id, recipeId: owner })
         }
-        const id = map.get(ref) ?? ref
-        if (!taken.has(id)) {
-          taken.add(id)
-          // The owner stays when it is restored too or lives here; otherwise this recipe owns it.
-          const recipeId = putIds.has(image.recipeId) || local.has(image.recipeId) ? image.recipeId : recipe.id
-          images.push({ ...image, id, recipeId })
-        }
+        if (id !== ref) map.set(ref, id)
       } else if (localImages.get(ref) !== recipe.id) {
         // A document node without a picture (the viewer shows a placeholder): a fresh id, so it
         // cannot start showing some other picture of this diary.

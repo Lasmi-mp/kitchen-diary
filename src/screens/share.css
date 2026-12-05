@@ -1,0 +1,118 @@
+/* "Share" on a recipe. The panel stays in the page's flow under its button: nothing to position,
+   nothing to stick out of a 375 px screen. */
+
+.kd-share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kd-share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  padding: 16px;
+  color: var(--kd-text);
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kd-share-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.kd-share-close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--kd-radius-m);
+  cursor: pointer;
+}
+
+.kd-share-close:hover {
+  border-color: var(--kd-border);
+}
+
+.kd-share-way {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kd-share-way .kd-settings-heading {
+  margin: 0;
+}
+
+.kd-share-label {
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+/* A line to write on, like the other fields of the notebook */
+.kd-share-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 4px;
+  font: inherit;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--kd-border);
+  border-radius: 0;
+}
+
+.kd-share-input:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+  border-bottom-color: var(--kd-accent);
+}
+
+.kd-share-ready {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kd-share-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 160px;
+  padding: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--kd-text);
+  background: var(--kd-bg);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-s);
+  resize: vertical;
+}
+
+.kd-share-text:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}

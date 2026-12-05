@@ -16,9 +16,17 @@ let getter: ImageGetter | null = null
 const entries = new Map<string, Entry>()
 
 /** The app wires this to the database once; tests pass a fake. Already shown ids reload. */
-export function setImageGetter(fn: ImageGetter | null): void {
+export function setImageGetter(fn: ImageGetter | null): ImageGetter | null {
+  const previous = getter
   getter = fn
   for (const id of entries.keys()) refreshImageUrl(id)
+  // Returned so a screen that puts in its own source for a while can put the old one back.
+  return previous
+}
+
+/** The current source (a screen that swapped it checks it is still its own before restoring). */
+export function getImageGetter(): ImageGetter | null {
+  return getter
 }
 
 function notify(entry: Entry): void {

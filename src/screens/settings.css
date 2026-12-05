@@ -47,3 +47,18 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+.kd-settings-note {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-settings-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--kd-accent);
+}
