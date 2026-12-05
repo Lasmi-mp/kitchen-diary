@@ -1,0 +1,73 @@
+/* A recipe on paper: only the page itself, black on white, no buttons and no notebook frame */
+@media print {
+  html,
+  body {
+    background: none !important;
+  }
+
+  .kd-shell {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    max-width: none;
+  }
+
+  .kd-head,
+  .kd-nav,
+  .kd-recipe-bar,
+  .kd-cooking-bar,
+  .kd-update,
+  .kd-drop-note,
+  .kd-drop-veil,
+  .kd-tour,
+  .kd-scale-toggle,
+  .kd-recipe-heart,
+  .kd-nutrition-add,
+  .kd-rt-step-check {
+    display: none !important;
+  }
+
+  .kd-main {
+    box-shadow: none;
+    border-radius: 0;
+    background: none;
+  }
+
+  .kd-main::before {
+    display: none;
+  }
+
+  .kd-content {
+    padding: 0;
+  }
+
+  .kd-recipe,
+  .kd-recipe * {
+    color: #000 !important;
+  }
+
+  .kd-ruled {
+    background-image: none !important;
+  }
+
+  .kd-cover,
+  .kd-rt-figure,
+  .kd-ingredient,
+  .kd-rt li,
+  .kd-rt p {
+    break-inside: avoid;
+  }
+
+  .kd-cover-img {
+    max-height: 9cm;
+    width: auto;
+  }
+
+  .kd-rt .kd-rt-step {
+    padding-right: 0;
+  }
+
+  a[href]::after {
+    content: none;
+  }
+}

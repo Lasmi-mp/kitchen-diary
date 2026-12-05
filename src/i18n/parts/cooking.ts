@@ -51,4 +51,5 @@ export const COOKING_STRINGS = {
     '/ — search · N — new recipe · Ctrl+S (⌘S) — save the recipe being edited. A .kdiary file can be dragged onto the window.',
     '/ — пошук · N — новий рецепт · Ctrl+S (⌘S) — зберегти рецепт, який редагуєте. Файл .kdiary можна перетягнути у вікно.',
   ],
+  'recipe.print': ['Print', 'Друкувати'],
 } as const satisfies Record<string, readonly [en: string, uk: string]>

@@ -5,6 +5,7 @@ import { routeToHash } from '../router/hash'
 import { useWakeLock } from '../ui/useWakeLock'
 import { lastListHref } from './list/last-list'
 import { RecipeView } from './RecipeView'
+import './print.css'
 
 // Sharing brings the file format code with it; the button appears a moment after the page.
 const ShareMenu = lazy(() => import('./ShareMenu').then((m) => ({ default: m.ShareMenu })))
@@ -36,6 +37,9 @@ export function RecipeScreen({ id }: { id: string }) {
           <Suspense fallback={null}>
             <ShareMenu recipe={recipe} />
           </Suspense>
+          <button type="button" className="kd-choice kd-print-button" onClick={() => window.print()}>
+            {t('recipe.print')}
+          </button>
           <p className="kd-cooking-note" role="status">
             {cooking ? t(wake === 'unsupported' ? 'cooking.noWakeLock' : 'cooking.on') : ''}
           </p>

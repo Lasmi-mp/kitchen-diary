@@ -79,3 +79,13 @@ describe('cooking mode', () => {
     }
   })
 })
+
+describe('printing', () => {
+  it('asks the browser to print the page', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(<RecipeScreen id="r1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalledTimes(1)
+    print.mockRestore()
+  })
+})
