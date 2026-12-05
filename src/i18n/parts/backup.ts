@@ -71,9 +71,14 @@ export const BACKUP_STRINGS = {
     'нових {added} · замінено {replaced} · копій {copied} · пропущено {skipped}',
   ],
   'restore.settingsNote': [
-    'Settings from the file are not restored: the language, theme and other settings here stay as they are.',
-    'Налаштування з файла не відновлюються: мова, тема й інше тут лишаються як є.',
+    'Settings from the file are added to yours, never replacing them: your own products and the fridge lists only gain what they lack. The language, theme and backup reminders of this device stay as they are.',
+    'Налаштування з файла додаються до ваших, а не замінюють їх: власні продукти й списки холодильника лише отримують те, чого бракує. Мова, тема й нагадування про копію на цьому пристрої лишаються як є.',
   ],
+  'restore.settings': ['Settings', 'Налаштування'],
+  'restore.settings.products': ['Own products: +{n}', 'Власних продуктів: +{n}'],
+  'restore.settings.have': ['In the fridge: +{n}', 'У холодильнику: +{n}'],
+  'restore.settings.alwaysHave': ['Always at home: +{n}', 'Завжди вдома: +{n}'],
+  'restore.settings.none': ['Nothing new to add.', 'Нічого нового додавати.'],
   'restore.changed': [
     'The diary changed since the file was read, so the numbers below are new. Check them and press “Restore” again.',
     'Зошит змінився після того, як файл прочитано, тож числа нижче оновлено. Перевірте їх і натисніть «Відновити» ще раз.',

@@ -1283,6 +1283,9 @@ export interface ImportInput {
   recipes: readonly unknown[]
   categories?: readonly unknown[]
   images?: readonly unknown[]
+  /** Synced settings to set, already merged with the ones here by the caller. Device-only keys
+      and values that do not read as their key's shape are ignored; nothing is removed. */
+  settings?: Readonly<Record<string, unknown>>
 }
 
 export interface ImportOptions {
@@ -1359,6 +1362,23 @@ export async function importRecords(input: ImportInput, options: ImportOptions):
     // it would overwrite or orphan pictures of the recipe that stays.
     .filter((item) => options.mode !== 'merge' || !incoming.has(item.recipeId) || writtenIds.has(item.recipeId))
 
+  // Settings come along in the same write, so a restore is stored whole or not at all.
+  const settingsPatch: Record<string, unknown> = {}
+  for (const [key, raw] of Object.entries(input.settings ?? {})) {
+    if (DEVICE_SETTINGS.has(key)) continue
+    const value = normalizeSettingValue(key, raw)
+    if (value !== undefined) settingsPatch[key] = value
+  }
+  const nextSettings: SettingsRecord | null =
+    Object.keys(settingsPatch).length > 0
+      ? {
+          values: { ...settingsRecord.values, ...settingsPatch },
+          // A fresh `updated` and dirty: the sync sends the record as changed here.
+          updated: Math.max(now, settingsRecord.updated + 1),
+          dirty: true,
+        }
+      : null
+
   const replaced = new Map(put.map((item) => [item.id, item]))
   const nextRecords = [
     ...records.map((item) => replaced.get(item.id) ?? item),
@@ -1382,6 +1402,7 @@ export async function importRecords(input: ImportInput, options: ImportOptions):
       try {
         put.forEach((recipe) => issue(tx.objectStore('recipes').put(recipe)))
         if (record) issue(tx.objectStore('meta').put(record, CATEGORIES_KEY))
+        if (nextSettings) issue(tx.objectStore('meta').put(nextSettings, SETTINGS_KEY))
         images.forEach((image) => issue(tx.objectStore('images').put(image)))
         await Promise.all([...ops, done])
       } catch (error) {
@@ -1396,18 +1417,26 @@ export async function importRecords(input: ImportInput, options: ImportOptions):
       }
     })
   }
-  const before = { records, categories, categoriesMeta }
+  const before = { records, categories, categoriesMeta, settingsRecord }
+  const beforeLocalSettings = mode.kind === 'local' ? readLocal(LOCAL_SETTINGS_KEY) : null
   records = nextRecords
   if (nextCategories) {
     categories = nextCategories
     categoriesMeta = nextMeta
   }
-  if (mode.kind === 'local' && !writeLocal(LEGACY_KEY, legacyText())) {
-    records = before.records
-    categories = before.categories
-    categoriesMeta = before.categoriesMeta
-    publish()
-    throw new Error('Kitchen Diary: localStorage refused the import')
+  if (nextSettings) settingsRecord = nextSettings
+  if (mode.kind === 'local') {
+    const settingsOk = !nextSettings || writeLocal(LOCAL_SETTINGS_KEY, JSON.stringify(nextSettings))
+    if (!settingsOk || !writeLocal(LEGACY_KEY, legacyText())) {
+      // Two keys cannot be written atomically: put the settings key back by hand.
+      if (nextSettings && settingsOk) writeLocal(LOCAL_SETTINGS_KEY, beforeLocalSettings)
+      records = before.records
+      categories = before.categories
+      categoriesMeta = before.categoriesMeta
+      settingsRecord = before.settingsRecord
+      publish()
+      throw new Error('Kitchen Diary: localStorage refused the import')
+    }
   }
   publish()
   if (mode.kind !== 'memory') changed()

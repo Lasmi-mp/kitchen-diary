@@ -188,3 +188,10 @@ progress.kd-file-progress {
   opacity: 0.6;
   cursor: default;
 }
+
+.kd-file-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}

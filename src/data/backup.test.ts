@@ -8,6 +8,7 @@ import type { ImageCodec } from './image-process'
 import {
   allCategories,
   deleteRecipe,
+  getDatabase,
   findRecipe,
   getRecipeImage,
   importRecords,
@@ -29,6 +30,7 @@ import {
   deliverBackup,
   describeError,
   openKdiaryFile,
+  planSettingsRestore,
   restorePlans,
   saveImportedRecipe,
 } from './backup'
@@ -72,6 +74,11 @@ async function seedBorshch() {
 
 function stubShare(share: (data: ShareData) => Promise<void>, canShare = true) {
   vi.stubGlobal('navigator', { ...navigator, languages: ['en'], share: vi.fn(share), canShare: () => canShare })
+}
+
+async function restart() {
+  await whenSaved()
+  await initLibrary({ defaultCategories: false })
 }
 
 beforeEach(async () => {
@@ -176,7 +183,7 @@ describe('restoring', () => {
   it('writes exactly the chosen plan and nothing else', async () => {
     const plans = await restorePlans(await threeWay(), NOW)
     const result = await applyRestore(plans['replace-newer'], { codec })
-    expect(result).toEqual({ written: 2, images: 0, failedImages: 0 })
+    expect(result).toMatchObject({ written: 2, images: 0, failedImages: 0 })
     expect(findRecipe('r1')!.title).toBe('Mine 1')
     expect(findRecipe('r2')!.title).toBe('File 2')
     expect(findRecipe('r3')!.title).toBe('File 3')
@@ -201,7 +208,7 @@ describe('restoring', () => {
     const plans = await restorePlans(readKdiary(file), NOW)
     const progress: [number, number][] = []
     const result = await applyRestore(plans.skip, { codec, onProgress: (done, total) => progress.push([done, total]) })
-    expect(result).toEqual({ written: 1, images: 1, failedImages: 1 })
+    expect(result).toMatchObject({ written: 1, images: 1, failedImages: 1 })
     expect(progress).toEqual([
       [0, 2],
       [1, 2],
@@ -229,7 +236,7 @@ describe('restoring', () => {
     })
     const plans = await restorePlans(readKdiary(file), NOW)
     const result = await applyRestore(plans['replace-newer'], { codec })
-    expect(result).toEqual({ written: 1, images: 0, failedImages: 1 })
+    expect(result).toMatchObject({ written: 1, images: 0, failedImages: 1 })
     expect(findRecipe('rk')).toMatchObject({ title: 'From the file', imageIds: ['p'], coverImageId: 'p', coverThumb: 'data:image/webp;base64,AAAA' })
     const kept = await getRecipeImage('p')
     expect(kept?.recipeId).toBe('rk')
@@ -352,5 +359,96 @@ describe('sharing a recipe as a file', () => {
 
     const anonymous = unzipSync((await buildRecipeFile(findRecipe('r-borshch')!, '   ', NOW)).bytes)
     expect(strFromU8(anonymous['recipes/r-borshch.json'])).not.toContain('authorName')
+  })
+})
+
+describe('restoring settings', () => {
+  const backupWith = (settings: Record<string, unknown>) =>
+    readKdiary(exportBackup({ recipes: [recipe({ id: 'rx' })], categories: [], settings, images: [], now: NOW, appVersion: '1' }))
+
+  const fileSettings = {
+    customProducts: [
+      { id: 'p1', name: 'Theirs', kcal: 1 },
+      { id: 'p2', name: 'New', kcal: 50, protein: 3, evil: '<script>' },
+      { id: '', name: 'No id', kcal: 1 },
+      { id: 'p3', name: 'No kcal' },
+      'junk',
+    ],
+    fridge: { have: ['milk ', 'Eggs', ''], alwaysHave: ['Salt', 'Oil'], updated: 9_000_000_000_000 },
+    theme: 'mono',
+    lastBackupAt: 1,
+    somethingNew: 3,
+  }
+
+  async function localSettings() {
+    await writeSetting('customProducts', [{ id: 'p1', name: 'Mine', kcal: 100 }])
+    await writeSetting('fridge', { have: ['Milk'], alwaysHave: ['salt'], updated: 5 })
+  }
+
+  it('merges own products by id and the fridge lists as sets: what is here stays, the rest is added', async () => {
+    await localSettings()
+    const parsed = backupWith(fileSettings)
+    expect(planSettingsRestore(parsed.settings).added).toEqual({ products: 1, have: 1, alwaysHave: 1 })
+    const before = (await getDatabase()!.get('meta', 'settings')) as { updated: number }
+    const plans = await restorePlans(parsed, Date.now())
+    const result = await applyRestore(plans.skip, { codec, settings: parsed.settings })
+    expect(result.settings).toEqual({ products: 1, have: 1, alwaysHave: 1 })
+    expect(readSetting('customProducts', null)).toEqual([
+      { id: 'p1', name: 'Mine', kcal: 100 },
+      { id: 'p2', name: 'New', kcal: 50, protein: 3 },
+    ])
+    const fridge = readSetting<{ have: string[]; alwaysHave: string[]; updated: number }>('fridge', { have: [], alwaysHave: [], updated: 0 })
+    expect(fridge.have).toEqual(['Milk', 'Eggs'])
+    expect(fridge.alwaysHave).toEqual(['salt', 'Oil'])
+    // The file's far-future date is not taken.
+    expect(fridge.updated).toBeLessThan(Date.now() + 1_000)
+    // Keys that are not restored: device-only, outside the record, or unknown.
+    expect(readSetting('lastBackupAt', null)).toBeNull()
+    expect(readSetting('theme', null)).toBeNull()
+    expect(readSetting('somethingNew', null)).toBeNull()
+    // Stored in the same write, dirty, with a fresh `updated` for the sync.
+    await restart()
+    const record = (await getDatabase()!.get('meta', 'settings')) as { values: Record<string, unknown>; updated: number; dirty: boolean }
+    expect(record.dirty).toBe(true)
+    expect(record.updated).toBeGreaterThan(before.updated)
+    expect(record.values.customProducts).toHaveLength(2)
+    expect(findRecipe('rx')).toBeDefined()
+  })
+
+  it('a fridge not set here takes the file’s lists', async () => {
+    const parsed = backupWith({ fridge: { have: ['Eggs'], alwaysHave: ['Oil'], updated: 1 } })
+    await applyRestore((await restorePlans(parsed, NOW)).skip, { codec, settings: parsed.settings })
+    expect(readSetting('fridge', null)).toMatchObject({ have: ['Eggs'], alwaysHave: ['Oil'] })
+  })
+
+  it('a value set here is never replaced or removed, and unreadable values are ignored', async () => {
+    await localSettings()
+    await writeSetting('somethingNew', 'mine')
+    const parsed = backupWith({ customProducts: { not: 'a list' }, fridge: 'nonsense', somethingNew: 'theirs' })
+    expect(planSettingsRestore(parsed.settings)).toEqual({ patch: {}, added: { products: 0, have: 0, alwaysHave: 0 } })
+    const before = await getDatabase()!.get('meta', 'settings')
+    await applyRestore((await restorePlans(parsed, NOW)).skip, { codec, settings: parsed.settings })
+    expect(await getDatabase()!.get('meta', 'settings')).toEqual(before)
+    expect(readSetting('somethingNew', null)).toBe('mine')
+    expect(readSetting('customProducts', null)).toEqual([{ id: 'p1', name: 'Mine', kcal: 100 }])
+  })
+
+  it('all or nothing: a failed write leaves recipes and settings as they were', async () => {
+    await localSettings()
+    const parsed = backupWith(fileSettings)
+    const plans = await restorePlans(parsed, NOW)
+    const before = await getDatabase()!.get('meta', 'settings')
+    // The settings record is refused after the recipe was already put in the same transaction.
+    const original = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (this.name === 'meta' && key === 'settings') throw new DOMException('disk full', 'QuotaExceededError')
+      return original.call(this, value, key)
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(applyRestore(plans.skip, { codec, settings: parsed.settings })).rejects.toThrow('disk full')
+    vi.restoreAllMocks()
+    expect(findRecipe('rx')).toBeUndefined()
+    expect(readSetting('customProducts', null)).toEqual([{ id: 'p1', name: 'Mine', kcal: 100 }])
+    expect(await getDatabase()!.get('meta', 'settings')).toEqual(before)
   })
 })

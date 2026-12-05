@@ -15,6 +15,8 @@ import {
   type HandOver,
   type RestorePlans,
   type RestoreResult,
+  type SettingsRestore,
+  planSettingsRestore,
 } from '../data/backup'
 import type { ParsedFile, RestoreStrategy } from '../data/kdiary'
 import { navigate } from '../router/hash'
@@ -34,7 +36,7 @@ type Step =
   | { name: 'saving' }
   | { name: 'ready'; built: BuiltBackup }
   | { name: 'reading' }
-  | { name: 'preview'; parsed: ParsedFile; plans: RestorePlans; changed?: boolean }
+  | { name: 'preview'; parsed: ParsedFile; plans: RestorePlans; settings: SettingsRestore['added']; changed?: boolean }
   | { name: 'restoring'; done: number; total: number }
   | { name: 'restored'; result: RestoreResult }
 
@@ -145,14 +147,14 @@ export function BackupPanel() {
       }
       const plans = await restorePlans(parsed)
       setStrategy('skip')
-      setStep({ name: 'preview', parsed, plans })
+      setStep({ name: 'preview', parsed, plans, settings: planSettingsRestore(parsed.settings).added })
     } catch (error) {
       setStep({ name: 'idle' })
       setNote({ kind: 'error', text: t('restore.error', { reason: describeError(error) }) })
     }
   }
 
-  const restore = async (parsed: ParsedFile, shown: RestorePlans) => {
+  const restore = async (parsed: ParsedFile, shown: RestorePlans, shownSettings: SettingsRestore['added']) => {
     // The diary may have changed since the preview (sync, another tab, an edit): plan again, and
     // when the numbers differ, show them instead of writing something the person did not see.
     let plans: RestorePlans
@@ -162,11 +164,12 @@ export function BackupPanel() {
       toIdle({ kind: 'error', text: t('restore.error', { reason: describeError(error) }) })
       return
     }
-    const same = STRATEGIES.every(
-      (name) => JSON.stringify(plans[name].summary) === JSON.stringify(shown[name].summary),
-    )
+    const settings = planSettingsRestore(parsed.settings).added
+    const same =
+      STRATEGIES.every((name) => JSON.stringify(plans[name].summary) === JSON.stringify(shown[name].summary)) &&
+      JSON.stringify(settings) === JSON.stringify(shownSettings)
     if (!same) {
-      setStep({ name: 'preview', parsed, plans, changed: true })
+      setStep({ name: 'preview', parsed, plans, settings, changed: true })
       return
     }
     const plan = plans[strategy]
@@ -175,6 +178,7 @@ export function BackupPanel() {
     await nextFrame()
     try {
       const result = await applyRestore(plan, {
+        settings: parsed.settings,
         onProgress: (done, total) => setStep({ name: 'restoring', done, total }),
       })
       setStep({ name: 'restored', result })
@@ -308,9 +312,10 @@ export function BackupPanel() {
               )
             })}
           </fieldset>
+          {step.parsed.settings && <SettingsLines added={step.settings} />}
           <p className="kd-file-remind">{t('restore.settingsNote')}</p>
           <div className="kd-choices">
-            <button type="button" className="kd-choice kd-choice-primary" onClick={() => void restore(step.parsed, step.plans)}>
+            <button type="button" className="kd-choice kd-choice-primary" onClick={() => void restore(step.parsed, step.plans, step.settings)}>
               {t('restore.confirm')}
             </button>
             <button type="button" className="kd-choice" onClick={() => toIdle()}>
@@ -330,6 +335,7 @@ export function BackupPanel() {
             <li>{t('restore.done.photos', { n: step.result.images })}</li>
             {step.result.failedImages > 0 && <li>{t('restore.done.failed', { n: step.result.failedImages })}</li>}
           </ul>
+          <SettingsLines added={step.result.settings} />
           <div className="kd-choices">
             <button type="button" className="kd-choice" onClick={() => toIdle()}>
               {t('restore.done.ok')}
@@ -376,5 +382,30 @@ function FileSummary({ parsed, formatDate }: { parsed: ParsedFile; formatDate: (
         </>
       )}
     </>
+  )
+}
+
+/** What the settings gain, in words: only the lines with something to add. */
+function SettingsLines({ added }: { added: SettingsRestore['added'] }) {
+  const lines = [
+    added.products > 0 && t('restore.settings.products', { n: added.products }),
+    added.have > 0 && t('restore.settings.have', { n: added.have }),
+    added.alwaysHave > 0 && t('restore.settings.alwaysHave', { n: added.alwaysHave }),
+  ].filter((line): line is string => Boolean(line))
+  return (
+    <div className="kd-file-settings">
+      <p className="kd-file-text">
+        <strong>{t('restore.settings')}</strong>
+      </p>
+      {lines.length > 0 ? (
+        <ul className="kd-file-list">
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="kd-file-muted">{t('restore.settings.none')}</p>
+      )}
+    </div>
   )
 }

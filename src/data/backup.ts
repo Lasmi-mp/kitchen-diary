@@ -32,7 +32,10 @@ import {
   importRecords,
   markBackupDone,
   newId,
+  readSetting,
 } from './library'
+import { normalizeSettingValue, type Fridge } from './settings-values'
+import type { CustomProduct } from './nutrition/types'
 import { makeThumbnail, recodeImage, type ImageCodec } from './image-process'
 import { referencedImageIds } from './recipe-images'
 
@@ -308,17 +311,112 @@ function withoutImages(recipe: Recipe, gone: ReadonlySet<string>): Recipe {
   }
 }
 
+// --------------------------------------------------------------------------- restored settings
+
+/**
+ * Which settings of a backup come back, and how. Only the synced settings this app knows are
+ * restored (device-only ones such as backup reminders, the theme and the language live outside
+ * the settings record and are never touched), and never by replacing what is here:
+ *   customProducts — merged by `id`: products of the file with an id unknown here are added;
+ *                    a product already here stays exactly as it is;
+ *   fridge         — "have now" and "always have" merged as sets (trimmed, any case): what is
+ *                    here stays, items only in the file are added. With no fridge stored here
+ *                    yet, the file's lists are taken.
+ * Unknown keys are ignored. There are no synced single-value settings yet; one added later must
+ * be taken from the file only when it is unset here.
+ */
+export interface SettingsRestore {
+  /** The merged values to write, by key; empty when nothing would change. */
+  patch: Record<string, unknown>
+  added: { products: number; have: number; alwaysHave: number }
+}
+
+const finiteCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+/** A product from a file with only the fields a product has, or null (same rules as the
+    products screen applies to what it reads). */
+function cleanProduct(raw: unknown): CustomProduct | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const p = raw as Record<string, unknown>
+  if (typeof p.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name.trim() || !finiteCount(p.kcal)) return null
+  const product: CustomProduct = { id: p.id, name: p.name, kcal: p.kcal }
+  if (finiteCount(p.protein)) product.protein = p.protein
+  if (finiteCount(p.fat)) product.fat = p.fat
+  if (finiteCount(p.carbs)) product.carbs = p.carbs
+  if (finiteCount(p.gPerMl) && p.gPerMl > 0) product.gPerMl = p.gPerMl
+  if (finiteCount(p.gPerPiece) && p.gPerPiece > 0) product.gPerPiece = p.gPerPiece
+  return product
+}
+
+const productId = (item: unknown) => (typeof item === 'object' && item !== null ? (item as { id?: unknown }).id : undefined)
+
+/** `here` with the items of `incoming` it lacks (trimmed, compared in any case) appended. */
+function unionList(here: readonly string[], incoming: readonly string[]): { list: string[]; added: number } {
+  const seen = new Set(here.map((item) => item.trim().toLocaleLowerCase()))
+  const list = [...here]
+  for (const item of incoming) {
+    const clean = item.trim()
+    const key = clean.toLocaleLowerCase()
+    if (!clean || seen.has(key)) continue
+    seen.add(key)
+    list.push(clean)
+  }
+  return { list, added: list.length - here.length }
+}
+
+/** What restoring `fileSettings` would add to the settings here, computed against them now. */
+export function planSettingsRestore(fileSettings: Readonly<Record<string, unknown>> | null, now: number = Date.now()): SettingsRestore {
+  const patch: Record<string, unknown> = {}
+  const added = { products: 0, have: 0, alwaysHave: 0 }
+  if (!fileSettings) return { patch, added }
+
+  const fileProducts = normalizeSettingValue('customProducts', fileSettings.customProducts)
+  if (Array.isArray(fileProducts)) {
+    const here = readSetting<unknown>('customProducts', undefined)
+    const list: unknown[] = Array.isArray(here) ? [...here] : []
+    const known = new Set(list.map(productId))
+    for (const raw of fileProducts) {
+      const product = cleanProduct(raw)
+      if (!product || known.has(product.id)) continue
+      known.add(product.id)
+      list.push(product)
+      added.products++
+    }
+    if (added.products > 0) patch.customProducts = list
+  }
+
+  const fileFridge = normalizeSettingValue('fridge', fileSettings.fridge) as Fridge | undefined
+  if (fileFridge) {
+    const here = normalizeSettingValue('fridge', readSetting<unknown>('fridge', undefined)) as Fridge | undefined
+    const have = unionList(here?.have ?? [], fileFridge.have)
+    const alwaysHave = unionList(here?.alwaysHave ?? [], fileFridge.alwaysHave)
+    if (have.added > 0 || alwaysHave.added > 0) {
+      patch.fridge = { have: have.list, alwaysHave: alwaysHave.list, updated: Math.max(now, (here?.updated ?? 0) + 1) } satisfies Fridge
+      added.have = have.added
+      added.alwaysHave = alwaysHave.added
+    }
+  }
+  return { patch, added }
+}
+
 export interface RestoreResult {
   /** Recipes stored (the plan's put list, as the storage accepted it). */
   written: number
   images: number
   failedImages: number
+  /** What the settings gained. */
+  settings: SettingsRestore['added']
 }
 
 /** Writes the plan: pictures re-encoded first, then everything in one transaction. */
 export async function applyRestore(
   plan: RestorePlan,
-  options: { codec?: ImageCodec; onProgress?: (done: number, total: number) => void } = {},
+  options: {
+    codec?: ImageCodec
+    onProgress?: (done: number, total: number) => void
+    /** The file's settings, merged into the ones here at the moment of writing. */
+    settings?: Readonly<Record<string, unknown>> | null
+  } = {},
 ): Promise<RestoreResult> {
   const { images, failed } = await recodeAll(plan.images, options.codec, options.onProgress)
   // A failed picture whose id is already stored here (the recipe kept its own picture's id) keeps
@@ -327,8 +425,12 @@ export async function applyRestore(
   const stored = new Set((await imageOwners()).map((image) => image.id))
   const gone = new Set([...failed].filter((id) => !stored.has(id)))
   const recipes = plan.put.map((recipe) => withoutImages(recipe, gone))
-  const { written } = await importRecords({ recipes, categories: plan.categories, images }, { mode: 'merge' })
-  return { written, images: images.length, failedImages: failed.size }
+  const settings = planSettingsRestore(options.settings ?? null)
+  const { written } = await importRecords(
+    { recipes, categories: plan.categories, images, settings: settings.patch },
+    { mode: 'merge' },
+  )
+  return { written, images: images.length, failedImages: failed.size, settings: settings.added }
 }
 
 // ------------------------------------------------------------------------ someone else's recipe

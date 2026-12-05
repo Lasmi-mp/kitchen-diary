@@ -46,6 +46,8 @@ beforeEach(async () => {
   await act(async () => {
     await writeSetting('lastBackupAt', undefined)
     await writeSetting('recipeChangesSinceBackup', undefined)
+    await writeSetting('customProducts', undefined)
+    await writeSetting('fridge', undefined)
   })
   downloaded = []
   URL.createObjectURL = vi.fn((blob: Blob) => {
@@ -268,4 +270,62 @@ test('the ready buttons hand the file over once, however fast they are tapped', 
   expect(share).toHaveBeenCalledTimes(1)
   await act(async () => finish())
   expect(await screen.findByText(/The copy was handed over/)).toBeInTheDocument()
+})
+
+test('settings: the preview says what will be added; cancel writes nothing, restore adds it', async () => {
+  await act(async () => {
+    await writeSetting('customProducts', [{ id: 'p1', name: 'Mine', kcal: 100 }])
+    await writeSetting('fridge', { have: ['Milk'], alwaysHave: ['salt'], updated: 5 })
+  })
+  const file = exportBackup({
+    recipes: [],
+    categories: [],
+    settings: {
+      customProducts: [{ id: 'p1', name: 'Theirs', kcal: 1 }, { id: 'p2', name: 'New', kcal: 50 }],
+      fridge: { have: ['milk', 'Eggs', 'Cheese'], alwaysHave: ['Salt'], updated: 1 },
+    },
+    images: [],
+    now: NOW,
+    appVersion: '1',
+  })
+  render(<BackupPanel />)
+  await pick(file)
+  const preview = await screen.findByRole('region', { name: 'What is in the file' })
+  expect(within(preview).getByText('Own products: +1')).toBeInTheDocument()
+  expect(within(preview).getByText('In the fridge: +2')).toBeInTheDocument()
+  expect(within(preview).queryByText(/Always at home/)).not.toBeInTheDocument()
+  expect(within(preview).getByText(/added to yours, never replacing them/)).toBeInTheDocument()
+
+  fireEvent.click(within(preview).getByRole('button', { name: 'Cancel' }))
+  expect(readSetting('customProducts', null)).toEqual([{ id: 'p1', name: 'Mine', kcal: 100 }])
+  expect(readSetting('fridge', null)).toEqual({ have: ['Milk'], alwaysHave: ['salt'], updated: 5 })
+
+  await pick(file)
+  const restoreButton = await screen.findByRole('button', { name: 'Restore' })
+  await act(async () => {
+    fireEvent.click(restoreButton)
+  })
+  expect(await screen.findByRole('heading', { name: 'Restored' })).toBeInTheDocument()
+  expect(screen.getByText('Own products: +1')).toBeInTheDocument()
+  expect(readSetting('customProducts', null)).toEqual([
+    { id: 'p1', name: 'Mine', kcal: 100 },
+    { id: 'p2', name: 'New', kcal: 50 },
+  ])
+  expect(readSetting<{ have: string[] }>('fridge', { have: [] }).have).toEqual(['Milk', 'Eggs', 'Cheese'])
+})
+
+test('settings in Ukrainian', async () => {
+  act(() => setLang('uk'))
+  const file = exportBackup({
+    recipes: [],
+    categories: [],
+    settings: { customProducts: [{ id: 'p2', name: 'New', kcal: 50 }], fridge: { have: ['Eggs'], alwaysHave: [], updated: 1 } },
+    images: [],
+    now: NOW,
+    appVersion: '1',
+  })
+  render(<BackupPanel />)
+  await pick(file)
+  expect(await screen.findByText('Власних продуктів: +1')).toBeInTheDocument()
+  expect(screen.getByText('У холодильнику: +1')).toBeInTheDocument()
 })
