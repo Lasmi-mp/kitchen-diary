@@ -1,4 +1,4 @@
-import { Fragment, useId, useMemo, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useId, useMemo, useState, type ReactNode } from 'react'
 import { useImageUrl } from '../data/image-url'
 import type { DocNode, RichDoc } from '../data/model'
 import { isHighlightColor, isSafeHref, isTextColor, sanitizeDoc } from '../domain/doc'
@@ -8,6 +8,9 @@ import './richtext.css'
 // Read-only rendering of the "how to cook" document by our own whitelist: no editor
 // instance, no HTML strings. The document goes through sanitizeDoc first, and the renderer
 // below still knows only the whitelisted node and mark types (anything else renders nothing).
+
+/** Cooking mode: every step (a list item or a top-level paragraph) can be ticked off. */
+const StepsContext = createContext(false)
 
 type Mark = NonNullable<DocNode['marks']>[number]
 
@@ -79,6 +82,35 @@ function TaskItem({ node }: { node: DocNode }) {
   )
 }
 
+const hasText = (node: DocNode): boolean =>
+  typeof node.text === 'string' ? node.text.trim() !== '' : (node.content ?? []).some(hasText)
+
+/** A step that can be ticked off while cooking. The tick is local: it is never saved. */
+function Step({ as: Tag, children }: { as: 'li' | 'div'; children: ReactNode }) {
+  const id = useId()
+  const [done, setDone] = useState(false)
+  return (
+    <Tag className="kd-rt-step" data-done={done || undefined}>
+      <div id={id} className="kd-rt-step-body">{children}</div>
+      <label className="kd-rt-step-check">
+        <input
+          type="checkbox"
+          checked={done}
+          onChange={(event) => setDone(event.target.checked)}
+          aria-label={t('cooking.step.done')}
+          aria-describedby={id}
+        />
+      </label>
+    </Tag>
+  )
+}
+
+function ListItem({ node }: { node: DocNode }) {
+  const steps = useContext(StepsContext)
+  if (steps && hasText(node)) return <Step as="li">{renderBlocks(node.content)}</Step>
+  return <li>{renderBlocks(node.content)}</li>
+}
+
 /** A picture: always a box of its own, so a recipe never looks broken while one is missing. */
 function Figure({ node }: { node: DocNode }) {
   const imageId = typeof node.attrs?.imageId === 'string' ? node.attrs.imageId : null
@@ -124,7 +156,7 @@ function Block({ node }: { node: DocNode }): ReactNode {
       )
     }
     case 'listItem':
-      return <li>{renderBlocks(node.content)}</li>
+      return <ListItem node={node} />
     case 'taskList':
       return <ul className="kd-rt-tasks">{renderBlocks(node.content)}</ul>
     case 'taskItem':
@@ -140,7 +172,22 @@ function Block({ node }: { node: DocNode }): ReactNode {
   }
 }
 
-export function RichTextView({ doc }: { doc: RichDoc }) {
+/** `steps`: cooking mode, where list items and top-level paragraphs get a tick box. */
+export function RichTextView({ doc, steps = false }: { doc: RichDoc; steps?: boolean }) {
   const clean = useMemo(() => sanitizeDoc(doc), [doc])
-  return <div className="kd-rt kd-rt-view kd-ruled">{renderBlocks(clean.content)}</div>
+  return (
+    <StepsContext.Provider value={steps}>
+      <div className="kd-rt kd-rt-view kd-ruled" data-steps={steps || undefined}>
+        {(clean.content ?? []).map((node, i) =>
+          steps && node.type === 'paragraph' && hasText(node) ? (
+            <Step key={i} as="div">
+              <Block node={node} />
+            </Step>
+          ) : (
+            <Block key={i} node={node} />
+          ),
+        )}
+      </div>
+    </StepsContext.Provider>
+  )
 }

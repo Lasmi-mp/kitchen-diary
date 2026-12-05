@@ -1,15 +1,23 @@
+import { useState } from 'react'
 import { t, useLang } from '../i18n'
 import { useLibrary } from '../data/library'
 import { routeToHash } from '../router/hash'
+import { useWakeLock } from '../ui/useWakeLock'
+import { lastListHref } from './list/last-list'
 import { RecipeView } from './RecipeView'
+import { ShareMenu } from './ShareMenu'
 
 export function RecipeScreen({ id }: { id: string }) {
   useLang()
   const recipe = useLibrary().recipes.find((item) => item.id === id)
+  // Cooking mode (architecture §10 "Режим готування"): lives only while this recipe is open
+  // (App gives the screen a key per recipe).
+  const [cooking, setCooking] = useState(false)
+  const wake = useWakeLock(cooking && recipe !== undefined)
   return (
     <div>
       <p className="kd-recipe-bar">
-        <a className="kd-back" href={routeToHash({ name: 'list' })}>
+        <a className="kd-back" href={lastListHref()}>
           ← {t('recipe.back')}
         </a>
         {recipe && (
@@ -18,7 +26,18 @@ export function RecipeScreen({ id }: { id: string }) {
           </a>
         )}
       </p>
-      {recipe ? <RecipeView recipe={recipe} headingLevel={1} /> : <h1>{t('recipe.notfound')}</h1>}
+      {recipe && (
+        <div className="kd-cooking-bar">
+          <button type="button" className="kd-scale-toggle" aria-pressed={cooking} onClick={() => setCooking(!cooking)}>
+            {cooking ? t('cooking.stop') : t('cooking.start')}
+          </button>
+          <ShareMenu recipe={recipe} />
+          <p className="kd-cooking-note" role="status">
+            {cooking ? t(wake === 'unsupported' ? 'cooking.noWakeLock' : 'cooking.on') : ''}
+          </p>
+        </div>
+      )}
+      {recipe ? <RecipeView recipe={recipe} headingLevel={1} cooking={cooking} /> : <h1>{t('recipe.notfound')}</h1>}
     </div>
   )
 }
