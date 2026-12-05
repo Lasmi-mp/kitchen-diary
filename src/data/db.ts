@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
+import { isLocalDevHost } from '../domain/local-host'
 import type { Draft, Recipe, StoredImage } from './model'
 import { normalizeCategoriesRecord, normalizeRecipe, type CategoriesRecord } from './normalize'
 import { FIRST_RUN_KEY } from './settings-values'
@@ -58,6 +59,19 @@ export interface OpenHandlers {
   closed?(reason: 'blocking' | 'terminated'): void
 }
 
+const DEVICE_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
+
+/**
+ * The database of this device. On the developer's own machine only, `?device=<name>` opens a
+ * separate database, so two tabs can play two devices of one person (testing sync, `?emu=`).
+ * On any other host the parameter is ignored: a crafted link can never hide somebody's diary.
+ */
+export function databaseName(loc: { hostname: string; search: string } | undefined = globalThis.location): string {
+  if (!loc || !isLocalDevHost(loc.hostname)) return DB_NAME
+  const device = new URLSearchParams(loc.search).get('device')
+  return device !== null && DEVICE_PATTERN.test(device) ? `${DB_NAME}-device-${device}` : DB_NAME
+}
+
 /** Rejects when IndexedDB is missing or cannot be opened (private modes, blocked storage);
     with UpgradeFailedError when an existing v1 database could not be moved to v2. */
 export async function openDatabase(handlers: OpenHandlers = {}): Promise<KitchenDB> {
@@ -65,7 +79,7 @@ export async function openDatabase(handlers: OpenHandlers = {}): Promise<Kitchen
   let upgradingFrom = 0
   let opened: KitchenDB | undefined
   try {
-    opened = await openDB<KitchenDiarySchema>(DB_NAME, DB_VERSION, {
+    opened = await openDB<KitchenDiarySchema>(databaseName(), DB_VERSION, {
       upgrade(database, oldVersion, _newVersion, tx) {
         upgradingFrom = oldVersion
         if (oldVersion < 1) {

@@ -26,6 +26,9 @@
   color: var(--kd-accent);
   background: var(--kd-bg);
   border-radius: var(--kd-radius-l);
+  /* The name never wraps or shrinks, whatever stands next to it */
+  flex: none;
+  white-space: nowrap;
 }
 
 .kd-nav a {

@@ -1,0 +1,144 @@
+.kd-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--kd-text);
+}
+
+.kd-sync-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kd-text-muted);
+}
+
+/* The colour only repeats what the words next to it already say */
+.kd-sync-badge[data-state='synced'] .kd-sync-dot {
+  background: var(--kd-accent);
+}
+
+.kd-sync-badge[data-state='syncing'] .kd-sync-dot {
+  background: var(--kd-accent);
+  animation: kd-sync-pulse 1.2s ease-in-out infinite;
+}
+
+.kd-sync-badge[data-state='needs-refresh'] .kd-sync-dot,
+.kd-sync-badge[data-state='error'] .kd-sync-dot,
+.kd-sync-badge[data-state='account-conflict'] .kd-sync-dot {
+  background: var(--kd-danger);
+}
+
+@keyframes kd-sync-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kd-sync-badge[data-state='syncing'] .kd-sync-dot {
+    animation: none;
+  }
+}
+
+.kd-sync-progress {
+  font-weight: 400;
+  color: var(--kd-text-muted);
+}
+
+/* In the header: next to the name up to 1100px, next to "New recipe" on a full desktop row.
+   It grows towards free space, so the tabs and the name never move when the words change. */
+.kd-sync-indicator {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 0.875rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--kd-bg);
+  border-radius: var(--kd-radius-l);
+}
+
+.kd-sync-indicator-head {
+  margin-left: auto;
+  align-self: center;
+}
+
+.kd-sync-indicator .kd-sync-badge {
+  gap: 6px;
+}
+
+.kd-sync-indicator-nav {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .kd-sync-indicator-head {
+    margin-left: 12px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .kd-sync-indicator-head {
+    display: none;
+  }
+
+  .kd-nav .kd-sync-indicator-nav {
+    display: inline-flex;
+    margin-left: auto;
+    margin-bottom: 12px;
+  }
+
+  .kd-nav .kd-sync-indicator-nav + .kd-new {
+    margin-left: 0;
+  }
+}
+
+.kd-sync-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.kd-sync-muted {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-sync-text {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.kd-sync-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--kd-surface-2);
+  border: 2px solid var(--kd-danger);
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-sync-conflict-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.kd-choice-danger {
+  color: var(--kd-danger);
+  border-color: var(--kd-danger);
+  font-weight: 700;
+}
+
+.kd-choice:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

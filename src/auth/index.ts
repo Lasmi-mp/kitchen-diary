@@ -1,3 +1,4 @@
+import { isLocalDevHost } from '../domain/local-host'
 import { GOOGLE_CLIENT_ID } from '../config'
 import { createDisabledAuth } from './disabled'
 import { createEmulatedAuth, EMU_NAME_PATTERN, type KeyValueStore } from './emulated'
@@ -10,7 +11,6 @@ export interface LocationLike {
   search: string
 }
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
 
 /**
  * The emulated user's name when test mode is allowed, otherwise null. Allowed ONLY on the
@@ -18,7 +18,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
  * put the live site into a fake account.
  */
 export function emulatedUserName(loc: LocationLike): string | null {
-  if (!LOCAL_HOSTS.has(loc.hostname)) return null
+  if (!isLocalDevHost(loc.hostname)) return null
   const name = new URLSearchParams(loc.search).get('emu')
   return name !== null && EMU_NAME_PATTERN.test(name) ? name : null
 }

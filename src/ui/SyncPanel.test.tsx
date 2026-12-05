@@ -1,0 +1,75 @@
+import 'fake-indexeddb/auto'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SyncIndicator, SyncPanel } from './SyncPanel'
+import { allRecipes, initLibrary, saveRecipe } from '../data/library'
+import { normalizeRecipe } from '../data/normalize'
+import { setLang } from '../i18n'
+import { isSyncAvailable, startSync, stopSync } from '../sync/app-sync'
+
+const at = (href: string) => new URL(href) as unknown as Location
+
+beforeEach(async () => {
+  localStorage.clear()
+  setLang('en')
+  await initLibrary()
+})
+
+afterEach(() => {
+  stopSync()
+})
+
+describe('sync on the real site', () => {
+  it('stays off and shows nothing, whatever the address says', () => {
+    startSync(at('https://example.github.io/kitchen-diary/?emu=anna'))
+    expect(isSyncAvailable()).toBe(false)
+    const view = render(
+      <>
+        <SyncPanel />
+        <SyncIndicator href="#/settings" place="head" />
+      </>,
+    )
+    expect(view.container).toBeEmptyDOMElement()
+  })
+
+  it('is not fooled by a host that only looks local', () => {
+    startSync(at('https://localhost.example.com/?emu=anna'))
+    expect(isSyncAvailable()).toBe(false)
+    startSync(at('https://localhost@example.com/?emu=anna'))
+    expect(isSyncAvailable()).toBe(false)
+  })
+})
+
+describe('sync with a made-up account on the developer machine', () => {
+  it('signs in, sends the diary, and signs out without touching the recipes', async () => {
+    const recipe = normalizeRecipe({ id: 'r1', title: 'Syrnyky' })
+    if (!recipe) throw new Error('the test recipe is invalid')
+    saveRecipe(recipe)
+    startSync(at('http://localhost:5190/kitchen-diary/?emu=anna'))
+    expect(isSyncAvailable()).toBe(true)
+    render(
+      <>
+        <SyncPanel />
+        <SyncIndicator href="#/settings" place="head" />
+      </>,
+    )
+    expect(screen.getByText('Only on this device')).toBeInTheDocument()
+    expect(screen.getByText('On device')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sync: Only on this device' })).toHaveAttribute('href', '#/settings')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    })
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Sync: Synced' })).toBeInTheDocument(), { timeout: 4000 })
+    expect(screen.getByText(/Signed in as anna/)).toBeInTheDocument()
+    // The emulated cloud of this browser now holds the diary
+    expect(Object.keys(localStorage).some((key) => key.startsWith('kd.emu.drive.anna'))).toBe(true)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument())
+    // Signing out never touches the diary on this device
+    expect(allRecipes().map((item) => item.title)).toEqual(['Syrnyky'])
+  })
+})
