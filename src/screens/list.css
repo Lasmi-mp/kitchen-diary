@@ -240,8 +240,24 @@
 }
 
 .kd-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding-top: 20px;
   color: var(--kd-text-muted);
+}
+
+/* The cover thumbnail: a fixed square, so the row never jumps when the picture arrives */
+.kd-toc-thumb {
+  flex: none;
+  align-self: flex-end;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  object-fit: cover;
+  border-radius: var(--kd-radius-s);
+  background: var(--kd-surface-2);
 }
 
 /* Empty diary */
