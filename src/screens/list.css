@@ -60,7 +60,8 @@
 .kd-cat-button {
   flex: none;
   max-width: 55%;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -239,8 +240,24 @@
 }
 
 .kd-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding-top: 20px;
   color: var(--kd-text-muted);
+}
+
+/* The cover thumbnail: a fixed square, so the row never jumps when the picture arrives */
+.kd-toc-thumb {
+  flex: none;
+  align-self: flex-end;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  object-fit: cover;
+  border-radius: var(--kd-radius-s);
+  background: var(--kd-surface-2);
 }
 
 /* Empty diary */
@@ -320,4 +337,17 @@
     padding-left: 44px;
     border-left: 2px solid var(--kd-border);
   }
+}
+
+/* On wide screens a contents row sits on one 36px rule; its tap area still reaches 44px. */
+.kd-toc-row,
+.kd-toc-heart {
+  position: relative;
+}
+
+.kd-toc-row::after,
+.kd-toc-heart::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }

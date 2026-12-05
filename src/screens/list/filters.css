@@ -1,0 +1,123 @@
+/* The filters under the search box: one line of controls, the panel opens below it */
+.kd-filters {
+  padding-top: 10px;
+}
+
+.kd-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kd-filter-toggle,
+.kd-fridge-link,
+.kd-reset {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kd-filter-toggle[data-active] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+}
+
+.kd-fridge-link {
+  color: var(--kd-accent);
+}
+
+.kd-reset {
+  color: var(--kd-accent);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kd-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 4px 0 20px;
+  border-bottom: 2px solid var(--kd-border);
+}
+
+.kd-filter-panel[hidden] {
+  display: none;
+}
+
+.kd-tag-count {
+  font-weight: 400;
+}
+
+.kd-filter-pickers,
+.kd-filter-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.kd-filter-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.kd-filter-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kd-filter-check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--kd-accent);
+}
+
+.kd-filter-select {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kd-filter-select select {
+  cursor: pointer;
+}
+
+.kd-filter-select select option {
+  color: var(--kd-text);
+  background: var(--kd-surface);
+}
+
+@media (min-width: 600px) {
+  .kd-filter-pickers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kd-filter-selects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 800px) {
+  .kd-filter-selects {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

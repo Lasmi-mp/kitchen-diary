@@ -84,3 +84,11 @@ test('initTheme застосовує збережену тему', () => {
   initTheme();
   expect(document.documentElement.dataset.theme).toBe('ink');
 });
+
+test('applyTheme пише палітру багатого тексту (ключ → змінна)', () => {
+  applyTheme('paper');
+  const root = document.documentElement;
+  expect(root.style.getPropertyValue('--kd-rt-c-red')).toBe(THEMES.paper.rtColors.red);
+  expect(root.style.getPropertyValue('--kd-rt-d-blue')).toBe(THEMES.paper.rtDecorations.blue);
+  expect(root.style.getPropertyValue('--kd-rt-h-yellow')).toBe(THEMES.paper.rtHighlights.yellow);
+});

@@ -1,0 +1,518 @@
+/* Rich text on notebook paper: shared by the editor (.kd-rt-content) and the view (.kd-rt-view).
+   Every row is a multiple of the 36px ruling (see .kd-ruled), so text sits on the lines. */
+
+.kd-rt {
+  min-width: 0;
+  font-family: var(--kd-font-heading);
+  font-size: 1.5rem;
+  color: var(--kd-text);
+  overflow-wrap: anywhere;
+}
+
+.kd-rt-view {
+  font-size: 1.5625rem;
+}
+
+.kd-rt p,
+.kd-rt h3,
+.kd-rt h4,
+.kd-rt ul,
+.kd-rt ol,
+.kd-rt blockquote {
+  margin: 0;
+}
+
+.kd-rt h2,
+.kd-rt h3,
+.kd-rt h4 {
+  margin: 0;
+  line-height: 36px;
+  font-family: var(--kd-font-heading);
+}
+
+/* The editor renders document levels 2 and 3 as h2/h3; the view as h3/h4 with classes */
+.kd-rt-content h2,
+.kd-rt .kd-rt-h2 {
+  font-size: 1.875rem;
+  color: var(--kd-accent);
+}
+
+.kd-rt-content h3,
+.kd-rt .kd-rt-h3 {
+  font-size: 1.6875rem;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.kd-rt ul,
+.kd-rt ol {
+  padding-left: 1.4em;
+}
+
+.kd-rt li > p {
+  margin: 0;
+}
+
+.kd-rt blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--kd-accent);
+  color: var(--kd-text);
+}
+
+.kd-rt hr {
+  height: 36px;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(to bottom, transparent 16px, var(--kd-text-muted) 16px 18px, transparent 18px);
+}
+
+.kd-rt a {
+  color: var(--kd-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Checklists: the view and the editor (TipTap renders li[data-type="taskItem"]) look alike */
+.kd-rt ul[data-type='taskList'],
+.kd-rt .kd-rt-tasks {
+  list-style: none;
+  padding-left: 0;
+}
+
+.kd-rt li[data-type='taskItem'],
+.kd-rt .kd-rt-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.kd-rt li[data-type='taskItem'] > label,
+.kd-rt .kd-rt-task > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  /* A larger tap target than the box itself */
+  min-width: 30px;
+  cursor: pointer;
+}
+
+.kd-rt li[data-type='taskItem'] > label > span {
+  display: none;
+}
+
+.kd-rt li[data-type='taskItem'] input,
+.kd-rt .kd-rt-task input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--kd-accent);
+  cursor: pointer;
+}
+
+.kd-rt li[data-type='taskItem'] > div,
+.kd-rt .kd-rt-task > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-rt li[data-type='taskItem'][data-checked='true'] > div > p,
+.kd-rt .kd-rt-task:has(> label input:checked) > div > p {
+  color: var(--kd-text-muted);
+  text-decoration: line-through;
+}
+
+/* Palette: the document holds a key; the theme gives it a colour (and in the monochrome
+   themes a line style instead of a hue). */
+.kd-rt-c-red { color: var(--kd-rt-c-red); text-decoration: var(--kd-rt-d-red); }
+.kd-rt-c-green { color: var(--kd-rt-c-green); text-decoration: var(--kd-rt-d-green); }
+.kd-rt-c-blue { color: var(--kd-rt-c-blue); text-decoration: var(--kd-rt-d-blue); }
+.kd-rt-c-brown { color: var(--kd-rt-c-brown); text-decoration: var(--kd-rt-d-brown); }
+
+.kd-rt-h {
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.kd-rt-h-yellow { background: var(--kd-rt-h-yellow); }
+.kd-rt-h-pink { background: var(--kd-rt-h-pink); }
+.kd-rt-h-green { background: var(--kd-rt-h-green); }
+.kd-rt-h-blue { background: var(--kd-rt-h-blue); }
+
+/* ---------------------------------------------------------------- pictures */
+
+/* A picture is a block of its own; its height is a multiple of the ruling where it can be
+   (the frame keeps the photo's own proportions, so only the margins follow the lines). */
+.kd-rt .kd-rt-figure {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 18px 0;
+}
+
+.kd-rt .kd-rt-figure-half {
+  width: 50%;
+  min-width: min(100%, 220px);
+}
+
+.kd-rt-figure-frame {
+  overflow: hidden;
+  border-radius: var(--kd-radius-s);
+  background: var(--kd-surface-2);
+}
+
+.kd-rt-figure-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Offline or still syncing: a neutral box in the place of the picture, never a broken icon */
+.kd-rt-figure-placeholder {
+  aspect-ratio: 4 / 3;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, var(--kd-border) 14px 15px),
+    var(--kd-surface-2);
+}
+
+.kd-rt .kd-rt-figure figcaption {
+  font-family: var(--kd-font-body);
+  font-size: 0.9375rem;
+  line-height: 36px;
+  color: var(--kd-text-muted);
+}
+
+/* In the editor: a selected picture is outlined; its tools sit under it */
+.kd-rt-figure-host {
+  margin: 0;
+}
+
+.kd-rt-content .kd-rt-figure.is-selected .kd-rt-figure-frame {
+  outline: 3px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-rt-figure-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-family: var(--kd-font-body);
+  font-size: 1rem;
+}
+
+.kd-rt-figure-caption {
+  flex: 1 1 8em;
+}
+
+.kd-rt-figure-btn[aria-pressed='true'] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+}
+
+/* ---------------------------------------------------------------- editor */
+
+.kd-rt-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+}
+
+.kd-rt-content {
+  min-height: 216px;
+  padding: 0 2px;
+  outline: none;
+}
+
+.kd-rt-content:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-rt-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--kd-text-muted);
+  pointer-events: none;
+}
+
+/* Toolbar and its pop-up panel travel together */
+.kd-rt-dock {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--kd-surface);
+  border-bottom: 1px solid var(--kd-border);
+}
+
+.kd-rt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.kd-rt-sep {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--kd-border);
+}
+
+.kd-rt-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  font-family: var(--kd-font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kd-radius-s);
+  cursor: pointer;
+}
+
+.kd-rt-btn:not(.kd-rt-swatch):hover {
+  background: var(--kd-surface-2);
+}
+
+/* Inside a scrolling strip an outer outline would be clipped */
+.kd-rt-btn:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: -2px;
+}
+
+.kd-rt-btn:not(.kd-rt-swatch)[aria-pressed='true'],
+.kd-rt-btn[aria-expanded='true'] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+}
+
+.kd-rt-btn:not(.kd-rt-swatch)[aria-pressed='true']:focus-visible,
+.kd-rt-btn[aria-expanded='true']:focus-visible {
+  outline-color: var(--kd-text);
+}
+
+/* The cursor is inside a link */
+.kd-rt-btn[data-active='true'] {
+  box-shadow: inset 0 -3px 0 var(--kd-accent);
+}
+
+.kd-rt-btn[aria-disabled='true'] {
+  color: var(--kd-text-muted);
+  cursor: default;
+  background: transparent;
+}
+
+.kd-rt-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kd-rt-glyph-i { font-style: italic; font-family: Georgia, serif; }
+.kd-rt-glyph-u { text-decoration: underline; }
+.kd-rt-glyph-s { text-decoration: line-through; }
+
+.kd-rt-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 4px 10px;
+  font-family: var(--kd-font-body);
+  font-size: 1rem;
+  border-top: 1px solid var(--kd-border);
+}
+
+.kd-rt-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kd-rt-panel-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-muted);
+}
+
+.kd-rt-input {
+  flex: 1 1 12em;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--kd-border);
+  border-radius: 0;
+}
+
+.kd-rt-input::placeholder {
+  font-weight: 400;
+  color: var(--kd-text-muted);
+  opacity: 1;
+}
+
+.kd-rt-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--kd-accent);
+  box-shadow: 0 2px 0 var(--kd-accent);
+}
+
+.kd-rt-input[aria-invalid='true'] {
+  border-bottom-color: var(--kd-danger);
+}
+
+.kd-rt-error {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-danger);
+}
+
+.kd-rt-swatch {
+  font-family: var(--kd-font-heading);
+  font-size: 1.5rem;
+  border: 2px solid var(--kd-border);
+}
+
+.kd-rt-swatch[aria-pressed='true'] {
+  border-color: var(--kd-accent);
+  box-shadow: inset 0 0 0 2px var(--kd-accent);
+}
+
+.kd-rt-text-btn {
+  padding: 0 14px;
+  font-size: 0.875rem;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border-radius: var(--kd-radius-l);
+}
+
+.kd-rt-emoji-scroll {
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kd-rt-emoji-group {
+  margin: 6px 0 2px;
+}
+
+.kd-rt-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 2px;
+}
+
+.kd-rt-emoji-grid .kd-rt-btn {
+  padding: 0;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.kd-rt-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phone: the toolbar sits at the bottom of the editor, above the app's bottom bar, and
+   scrolls sideways inside itself; the page never scrolls sideways. Screens that hide the
+   bottom bar while editing can set --kd-rt-dock-bottom to 0px. */
+@media (max-width: 599px) {
+  .kd-rt-dock {
+    order: 2;
+    top: auto;
+    bottom: var(--kd-rt-dock-bottom, calc(61px + env(safe-area-inset-bottom)));
+    flex-direction: column-reverse;
+    border-top: 1px solid var(--kd-border);
+    border-bottom: 0;
+  }
+
+  .kd-rt-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .kd-rt-panel {
+    border-top: 0;
+    border-bottom: 1px solid var(--kd-border);
+  }
+}
+
+/* The handwriting font ships in one weight, so "bold" needs its own ink: a slightly
+   thicker stroke in the text colour, in the editor and in the view alike. */
+.kd-rt-view strong,
+.kd-rt-content strong {
+  font-weight: 700;
+  -webkit-text-stroke: 0.05em currentColor;
+  letter-spacing: 0.02em;
+}
+
+/* Cooking mode: a step with a tick box on the right; a done step fades and is struck through */
+.kd-rt .kd-rt-step {
+  position: relative;
+  padding-right: 52px;
+}
+
+.kd-rt .kd-rt-step-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.kd-rt .kd-rt-step-check input {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--kd-accent);
+  cursor: pointer;
+}
+
+.kd-rt .kd-rt-step[data-done] > .kd-rt-step-body {
+  color: var(--kd-text-muted);
+  text-decoration: line-through;
+}

@@ -1,7 +1,46 @@
-import type { Category, Recipe } from './library'
+import { docFromPlainText, docToPlainText } from '../domain/doc'
+import { SCHEMA_VERSION, ingredientKeys, type Category, type Ingredient, type Recipe } from './library'
 
 // Sample content used by tests only; the app itself starts with an empty diary.
-export const SAMPLE_CATEGORIES: readonly Category[] = [
+// Written compactly (one category, the method as text) and expanded into the v2 model below.
+
+interface SampleRecipe {
+  id: string
+  title: string
+  categoryId: string
+  minutes: number | null
+  servings: number | null
+  ingredients: Ingredient[]
+  method: string
+  created: number
+  favorite: boolean
+  difficulty: number | null
+  taste: number | null
+}
+
+function toRecipe({ categoryId, method, ...sample }: SampleRecipe): Recipe {
+  const content = docFromPlainText(method)
+  return {
+    ...sample,
+    schemaVersion: SCHEMA_VERSION,
+    categoryIds: [categoryId],
+    tags: [],
+    ingredientKeys: ingredientKeys(sample.ingredients),
+    content,
+    plainText: docToPlainText(content),
+    coverImageId: null,
+    coverThumb: null,
+    imageIds: [],
+    appearance: null,
+    source: { kind: 'own' },
+    updated: sample.created,
+    deleted: false,
+    purged: false,
+    dirty: false,
+  }
+}
+
+const CATEGORIES: readonly Omit<Category, 'emoji'>[] = [
   {
     "id": "breakfast",
     "name": "Breakfast"
@@ -44,7 +83,7 @@ export const SAMPLE_CATEGORIES: readonly Category[] = [
   }
 ]
 
-export const SAMPLE_RECIPES: readonly Recipe[] = [
+const RECIPES: readonly SampleRecipe[] = [
   {
     "id": "syrnyky",
     "title": "Syrnyky with vanilla",
@@ -328,3 +367,7 @@ export const SAMPLE_RECIPES: readonly Recipe[] = [
     "taste": null
   }
 ]
+
+export const SAMPLE_CATEGORIES: readonly Category[] = CATEGORIES.map((category) => ({ ...category, emoji: '' }))
+
+export const SAMPLE_RECIPES: readonly Recipe[] = RECIPES.map(toRecipe)

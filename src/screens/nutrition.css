@@ -1,0 +1,100 @@
+/* Calories: a pencilled note under the ingredients */
+.kd-nutrition {
+  margin-top: 8px;
+}
+
+.kd-nutrition-list {
+  margin: 0;
+}
+
+.kd-nutrition-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-height: 36px;
+}
+
+.kd-nutrition-what {
+  min-width: 7.5em;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-nutrition-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin: 0;
+  min-width: 0;
+}
+
+.kd-nutrition-kcal {
+  font-family: var(--kd-font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--kd-text);
+}
+
+.kd-nutrition-macros,
+.kd-nutrition-small {
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-nutrition-small {
+  margin: 0;
+  padding-top: 6px;
+}
+
+.kd-nutrition-partial {
+  padding-top: 4px;
+}
+
+/* "Partly calculated": a margin note in the accent colour, underlined so it is not colour alone */
+.kd-nutrition-mark {
+  margin: 0;
+  font-weight: 700;
+  color: var(--kd-accent);
+  text-decoration: underline wavy;
+  text-underline-offset: 4px;
+}
+
+.kd-nutrition-missing {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kd-nutrition-missing > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.kd-nutrition-add {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border: 0;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-nutrition-add:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-nutrition-head:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}

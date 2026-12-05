@@ -1,0 +1,77 @@
+/* The form for one of the user's own products */
+.kd-product-form {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  padding: 12px 16px;
+  background: var(--kd-surface-2);
+  border-left: 4px solid var(--kd-accent);
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-product-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kd-product-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-product-macros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .kd-product-macros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kd-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 4px;
+}
+
+.kd-product-save,
+.kd-product-cancel {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-product-save {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border: 0;
+}
+
+.kd-product-cancel {
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+}
+
+.kd-product-save:focus-visible,
+.kd-product-cancel:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-product-save:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}

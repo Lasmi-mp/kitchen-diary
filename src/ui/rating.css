@@ -65,6 +65,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 44px;
   height: 36px;
   padding: 0;
@@ -73,6 +74,13 @@
   border: 0;
   border-radius: var(--kd-radius-s);
   cursor: pointer;
+}
+
+/* The row sits on a 36px rule; the tap area reaches 44px without moving the lines. */
+.kd-rating-step::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 .kd-rating-step:hover {
