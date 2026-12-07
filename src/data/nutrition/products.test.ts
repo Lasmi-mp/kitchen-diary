@@ -91,7 +91,7 @@ describe('bundled nutrition table: integrity', () => {
   // and where USDA's specific factors are far below 4 (soybean and lentil sprouts, spirulina).
   const ATWATER_EXCEPTIONS = new Set([
     'lemon', 'lime', 'lemon-zest', 'oat-bran', 'wheat-bran', 'cocoa', 'dry-yeast', 'baking-powder',
-    'vanilla-extract', 'red-wine', 'white-wine', 'beer', 'vodka', 'balsamic',
+    'vanilla-extract', 'red-wine', 'white-wine', 'beer', 'vodka', 'rum', 'whiskey', 'cognac', 'gin', 'balsamic',
     'vinegar', 'cider-vinegar', 'wine-vinegar',
     'dessert-wine', 'sparkling-wine', 'rose-wine', 'light-beer', 'cider', 'coffee-liqueur', 'cream-liqueur',
     'strong-beer', 'sake', 'dry-sherry', 'merlot', 'cabernet', 'pinot-noir', 'shiraz', 'chardonnay', 'riesling',

@@ -33,6 +33,17 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // The product table is the biggest single piece and changes rarely: in a file of its
+        // own it loads beside the app code and stays cached across releases that do not touch it.
+        codeSplitting: {
+          groups: [{ name: 'products', test: /[\/]data[\/]nutrition[\/]products\.ts$/ }],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
