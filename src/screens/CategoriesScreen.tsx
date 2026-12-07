@@ -8,39 +8,16 @@ import {
   useLibrary,
   type Category,
 } from '../data/library'
-import { EMOJI } from '../editor/emoji'
+import { EmojiPicker, firstGraphemes } from './EmojiPicker'
 import { NO_CATEGORY, emptyListState, encodeListState } from '../domain/list-state'
 import './categories.css'
+
+export { firstGraphemes }
 
 /** The address of the list showing one category (or NO_CATEGORY). */
 export const categoryHref = (id: string): string => '#/' + encodeListState({ ...emptyListState(), category: id })
 
-/** A few food emoji to pick from with one tap; any other can be typed into the field. */
-const QUICK_EMOJI = [...new Set(EMOJI.filter((item) => item.group === 'food' || item.group === 'dishes' || item.group === 'sweets' || item.group === 'drinks').map((item) => item.emoji))].slice(0, 24)
-
 const fold = (name: string) => name.trim().toLocaleLowerCase()
-
-/** The first `max` user-perceived characters: a flag, a skin tone or a family emoji counts as one. */
-export function firstGraphemes(text: string, max = 1): string {
-  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter
-  if (Segmenter) {
-    const parts = [...new Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((part) => part.segment)
-    return parts.slice(0, max).join('')
-  }
-  // Without Intl.Segmenter: code points, keeping joiners, variation selectors and skin tones with
-  // the character before them, and regional-indicator pairs (flags) together.
-  const out: string[] = []
-  for (const char of Array.from(text)) {
-    const code = char.codePointAt(0) ?? 0
-    const joins = code === 0x200d || (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0x1f3fb && code <= 0x1f3ff) || (code >= 0xe0020 && code <= 0xe007f)
-    const last = out[out.length - 1]
-    const afterJoiner = last !== undefined && last.endsWith('‍')
-    const flagPair = last !== undefined && code >= 0x1f1e6 && code <= 0x1f1ff && Array.from(last).length === 1 && (last.codePointAt(0) ?? 0) >= 0x1f1e6 && (last.codePointAt(0) ?? 0) <= 0x1f1ff
-    if (last !== undefined && (joins || afterJoiner || flagPair)) out[out.length - 1] = last + char
-    else out.push(char)
-  }
-  return out.slice(0, max).join('')
-}
 
 /** Where the focus goes after the list changed under it. */
 type FocusTarget = { id: string; control: 'up' | 'down' | 'edit' }
@@ -59,7 +36,6 @@ function CategoryFields({
   onCancel?: () => void
 }) {
   const id = useId()
-  const lang = useLang()
   const [name, setName] = useState(initial.name)
   const [emoji, setEmoji] = useState(initial.emoji)
   const [error, setError] = useState<string | null>(null)
@@ -105,34 +81,10 @@ function CategoryFields({
           />
         </div>
         <div className="kd-field kd-cat-emoji-field">
-          <label className="kd-label" htmlFor={`${id}-emoji`}>
-            {t('categories.emoji')}
-          </label>
-          <input
-            id={`${id}-emoji`}
-            className="kd-input kd-cat-emoji-input"
-            value={emoji}
-            // One emoji, however many code points it is made of.
-            onChange={(event) => setEmoji(firstGraphemes(event.target.value.trim()))}
-            autoComplete="off"
-          />
+          <span className="kd-label">{t('categories.emoji')}</span>
+          <EmojiPicker value={emoji} onChange={setEmoji} />
         </div>
       </div>
-      <fieldset className="kd-cat-emoji-pick">
-        <legend className="kd-cat-hint">{t('categories.emoji.pick')}</legend>
-        <button type="button" className="kd-cat-emoji" aria-pressed={emoji === ''} onClick={() => setEmoji('')}>
-          <span aria-hidden="true">∅</span>
-          <span className="kd-visually-hidden">{t('categories.emoji.none')}</span>
-        </button>
-        {QUICK_EMOJI.map((item) => {
-          const label = EMOJI.find((entry) => entry.emoji === item)?.name[lang === 'uk' ? 1 : 0] ?? item
-          return (
-            <button key={item} type="button" className="kd-cat-emoji" aria-pressed={emoji === item} aria-label={label} onClick={() => setEmoji(item)}>
-              {item}
-            </button>
-          )
-        })}
-      </fieldset>
       {error && (
         <p className="kd-error" id={`${id}-error`} role="alert">
           {error}
@@ -228,7 +180,7 @@ export function CategoriesScreen() {
       {categories.length === 0 ? (
         <p className="kd-cat-empty">{t('categories.empty')}</p>
       ) : (
-        <ul className="kd-cat-list" ref={listRef}>
+        <ul className="kd-cats-list" ref={listRef}>
           {categories.map((category, index) => {
             const n = counts.of(category.id)
             return (
@@ -245,7 +197,7 @@ export function CategoriesScreen() {
                     <a className="kd-cat-name" href={categoryHref(category.id)} aria-label={t('categories.open', { name: category.name, n })}>
                       {category.emoji && <span aria-hidden="true">{category.emoji}</span>}
                       <span className="kd-cat-text">{category.name}</span>
-                      <span className="kd-cat-count" aria-hidden="true">
+                      <span className="kd-cats-count" aria-hidden="true">
                         {n}
                       </span>
                     </a>
@@ -300,11 +252,11 @@ export function CategoriesScreen() {
       )}
 
       {counts.none > 0 && (
-        <ul className="kd-cat-list kd-cat-list-none">
+        <ul className="kd-cats-list kd-cats-list-none">
           <li className="kd-cat-item">
             <a className="kd-cat-name" href={categoryHref(NO_CATEGORY)} aria-label={t('categories.open', { name: t('categories.none'), n: counts.none })}>
               <span className="kd-cat-text">{t('categories.none')}</span>
-              <span className="kd-cat-count" aria-hidden="true">
+              <span className="kd-cats-count" aria-hidden="true">
                 {counts.none}
               </span>
             </a>

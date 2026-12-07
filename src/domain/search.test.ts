@@ -315,23 +315,23 @@ describe('sortRecipes', () => {
 describe('suggestIngredients', () => {
   it('own products first, by how many recipes use them, then the dictionary, no repeated keys', () => {
     const out = suggestIngredients('ку', LIBRARY, 'uk', 6)
-    expect(out[0]).toEqual({ key: 'chicken', label: 'курка' })
+    expect(out[0]).toEqual({ key: 'chicken', label: 'Курка' })
     expect(new Set(out.map((s) => s.key)).size).toBe(out.length)
     expect(out.length).toBe(6)
     expect(out.slice(1).every((s) => s.key !== 'chicken')).toBe(true)
   })
 
   it('labels known products by their dictionary name, unknown ones as written', () => {
-    expect(suggestIngredients('огір', LIBRARY, 'uk', 1)).toEqual([{ key: 'cucumber', label: 'огірок' }])
-    expect(suggestIngredients('огір', LIBRARY, 'en', 1)).toEqual([{ key: 'cucumber', label: 'cucumber' }])
-    expect(suggestIngredients('топ', LIBRARY, 'uk', 1)).toEqual([{ key: 'jerusalem-artichoke', label: 'топінамбур' }])
+    expect(suggestIngredients('огір', LIBRARY, 'uk', 1)).toEqual([{ key: 'cucumber', label: 'Огірок' }])
+    expect(suggestIngredients('огір', LIBRARY, 'en', 1)).toEqual([{ key: 'cucumber', label: 'Cucumber' }])
+    expect(suggestIngredients('топ', LIBRARY, 'uk', 1)).toEqual([{ key: 'jerusalem-artichoke', label: 'Топінамбур' }])
     expect(suggestIngredients('киз', LIBRARY, 'uk', 1)).toEqual([{ key: 'кизилу', label: 'кизилу' }])
   })
 
   it('lists the most used own ingredients for an empty query', () => {
     const out = suggestIngredients('', LIBRARY, 'uk', 3)
     expect(out).toHaveLength(3)
-    expect(out.map((s) => s.label)).toContain('курка')
+    expect(out.map((s) => s.label)).toContain('Курка')
   })
 })
 

@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type SyntheticEvent } from 'react'
 import { t, useLang } from '../i18n'
 import { newId } from '../data/library'
-import { PRODUCTS, displayName, namesOf, normalizeName, type AnyProduct, type CustomProduct } from '../data/nutrition'
+import { PRODUCTS, capitalize, displayName, namesOf, normalizeName, type AnyProduct, type CustomProduct } from '../data/nutrition'
 import { saveCustomProduct, useCustomProducts } from './custom-products'
 
 /** The product that already goes by exactly this name (or one of its other names), if any. */
@@ -48,7 +48,7 @@ export function CustomProductForm({
   const lang = useLang()
   const own = useCustomProducts()
   const [values, setValues] = useState<Record<Field, string>>({
-    name: product?.name ?? startName,
+    name: product?.name ?? capitalize(startName),
     kcal: text(product?.kcal),
     protein: text(product?.protein),
     fat: text(product?.fat),
@@ -67,7 +67,8 @@ export function CustomProductForm({
     event.stopPropagation()
     if (busy.current) return
     const found: Partial<Record<Field, string>> = {}
-    const name = values.name.trim()
+    // «гречка» is saved as «Гречка»: every product starts with a capital letter.
+    const name = capitalize(values.name.trim())
     if (!name) found.name = t('products.error.name')
     // One product, one name: «картопля» must not get a twin «картошка» by accident.
     const twin = name ? sameNameProduct(name, own, productId) : null

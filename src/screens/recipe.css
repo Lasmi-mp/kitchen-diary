@@ -218,13 +218,15 @@
 }
 
 .kd-scale-input {
-  width: 3em;
+  /* The handwriting font leans: the ink of the last digit reaches about 3 px past its own width,
+     and a field cuts whatever leaves its text box. Centred text keeps that ink inside. */
+  width: 4.5em;
   min-width: 0;
   height: 32px;
   padding: 0 4px;
   font: inherit;
   font-weight: 700;
-  text-align: right;
+  text-align: center;
   color: var(--kd-text);
   background: transparent;
   border: 0;

@@ -273,14 +273,14 @@ describe('пошук і фільтри', () => {
   test('«містить» і «без» працюють через словник продуктів', () => {
     render(<App />);
     openFilters();
-    pick('Contains', 'potat', 'potato');
+    pick('Contains', 'potat', 'Potato');
     expect(contents()).toBe('Contents · 2');
-    expect(screen.getByRole('button', { name: 'Remove potato' })).toBeInTheDocument();
-    pick('Without', 'garl', 'garlic');
+    expect(screen.getByRole('button', { name: 'Remove Potato' })).toBeInTheDocument();
+    pick('Without', 'garl', 'Garlic');
     expect(contents()).toBe('Contents · 1');
     expect(screen.getByRole('link', { name: /deruny/i })).toBeInTheDocument();
     expect(location.hash).toBe('#/?has=potato&no=garlic');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove garlic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Garlic' }));
     expect(contents()).toBe('Contents · 2');
   });
 
@@ -426,13 +426,13 @@ describe('що є в холодильнику', () => {
     go('#/fridge');
     expect(screen.getByText(/dishes you can cook from it will appear here/i)).toBeInTheDocument();
     const always = screen.getByRole('group', { name: 'Always at home' });
-    expect(within(always).getByRole('button', { name: 'Remove salt' })).toBeInTheDocument();
+    expect(within(always).getByRole('button', { name: 'Remove Salt' })).toBeInTheDocument();
   });
 
   test('додане зберігається в налаштуванні й ранжує рецепти, з «бракує»', async () => {
     render(<App />);
     go('#/fridge');
-    await act(async () => pick('Have now', 'potat', 'potato'));
+    await act(async () => pick('Have now', 'potat', 'Potato'));
     expect(readSetting<{ have: string[]; alwaysHave: string[] } | null>('fridge', null)).toMatchObject({ have: ['potato'] });
     expect(readSetting<{ alwaysHave: string[] } | null>('fridge', null)?.alwaysHave).toContain('wheat-flour');
     const few = screen.getByRole('region', { name: 'Missing 1–2' });
@@ -441,11 +441,11 @@ describe('що є в холодильнику', () => {
     expect(row).toHaveTextContent('missing: Onion, Egg');
     expect(within(screen.getByRole('region', { name: 'Missing more' })).getByRole('link', { name: /borshch/i })).toBeInTheDocument();
 
-    await act(async () => pick('Have now', 'onio', 'onion'));
-    await act(async () => pick('Have now', 'egg', 'egg'));
+    await act(async () => pick('Have now', 'onio', 'Onion'));
+    await act(async () => pick('Have now', 'egg', 'Egg'));
     expect(within(screen.getByRole('region', { name: 'Ready to cook' })).getByRole('link', { name: /deruny/i })).toBeInTheDocument();
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove onion' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove Onion' })));
     expect(readSetting<{ have: string[] } | null>('fridge', null)?.have).toEqual(['potato', 'egg']);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Clear “have now”' })));
     expect(readSetting<{ have: string[] } | null>('fridge', null)?.have).toEqual([]);
@@ -464,10 +464,10 @@ describe('що є в холодильнику', () => {
     await writeSetting('fridge', { have: ['potato'], alwaysHave: ['salt'], updated: 1 });
     render(<App />);
     go('#/fridge');
-    expect(screen.getByRole('button', { name: 'Remove potato' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Potato' })).toBeInTheDocument();
     act(() => setLang('uk'));
-    expect(screen.getByRole('button', { name: 'Прибрати: картопля' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Прибрати: сіль' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Прибрати: Картопля' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Прибрати: Сіль' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Що є в холодильнику' })).toBeInTheDocument();
   });
 });

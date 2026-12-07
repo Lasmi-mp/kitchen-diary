@@ -36,17 +36,17 @@ function Picker({ initial }: { initial: string[] }) {
 describe('ingredient chips', () => {
   test('removing a chip moves the focus to the next chip, then the previous, then the field', () => {
     render(<Picker initial={['potato', 'onion', 'egg']} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove onion' }))
-    expect(screen.getByRole('button', { name: 'Remove egg' })).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove egg' }))
-    expect(screen.getByRole('button', { name: 'Remove potato' })).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove potato' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Onion' }))
+    expect(screen.getByRole('button', { name: 'Remove Egg' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Egg' }))
+    expect(screen.getByRole('button', { name: 'Remove Potato' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Potato' }))
     expect(screen.getByRole('combobox', { name: 'Contains' })).toHaveFocus()
   })
 
   test('use their own classes, never the editor’s chip classes', () => {
     render(<Picker initial={['potato']} />)
-    const chip = screen.getByRole('button', { name: 'Remove potato' })
+    const chip = screen.getByRole('button', { name: 'Remove Potato' })
     expect(chip).toHaveClass('kd-filter-chip')
     expect(chip).not.toHaveClass('kd-chip')
     expect(chip.closest('ul')).toHaveClass('kd-filter-chips')

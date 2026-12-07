@@ -21,7 +21,7 @@
   padding-top: 12px;
 }
 
-.kd-cat-list {
+.kd-cats-list {
   list-style: none;
 }
 
@@ -30,13 +30,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 6px 0;
-  border-bottom: 2px solid var(--kd-border);
+  gap: 0 12px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--kd-border);
 }
 
 .kd-cat-name {
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   min-width: 0;
   min-height: 44px;
   display: flex;
@@ -44,7 +44,7 @@
   gap: 10px;
   margin: 0;
   font-family: var(--kd-font-heading);
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--kd-text);
@@ -70,7 +70,7 @@ a.kd-cat-name:focus-visible {
   flex-wrap: wrap;
 }
 
-.kd-cat-count {
+.kd-cats-count {
   margin-left: auto;
   font-family: var(--kd-font-body);
   font-size: 0.875rem;
@@ -80,8 +80,8 @@ a.kd-cat-name:focus-visible {
 
 .kd-cat-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 
 .kd-cat-move,
@@ -135,7 +135,7 @@ a.kd-cat-name:focus-visible {
 
 @media (min-width: 600px) {
   .kd-cat-form-fields {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 

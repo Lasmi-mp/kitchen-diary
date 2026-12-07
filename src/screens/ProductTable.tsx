@@ -1,11 +1,12 @@
 import { useId, useMemo, useState } from 'react'
+import { CustomProductForm } from './CustomProductForm'
 import { t, useLang } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import {
   PRODUCTS, PRODUCT_GROUPS, displayName, groupOf, isCustomProduct, suggestProducts,
   type AnyProduct, type ProductGroup,
 } from '../data/nutrition'
-import { useCustomProducts } from './custom-products'
+import { removeCustomProduct, useCustomProducts } from './custom-products'
 import './product-table.css'
 
 const ALL = 'all'
@@ -23,12 +24,15 @@ const SEARCH_LIMIT = 60
 export function ProductTable({
   onPick,
   onCreate,
+  manage = false,
   autoFocus = false,
   initialQuery = '',
 }: {
   onPick?: (name: string) => void
   /** "There is no such product, let me add my own": gets what was typed in the search. */
   onCreate?: (typed: string) => void
+  /** The table looks after the user's own products itself: add next to the search, change and remove in the row. */
+  manage?: boolean
   autoFocus?: boolean
   initialQuery?: string
 }) {
@@ -38,6 +42,19 @@ export function ProductTable({
   const searchId = useId()
   const [query, setQuery] = useState(initialQuery)
   const [shelf, setShelf] = useState<Shelf>(ALL)
+  const shelfId = useId()
+  /** null: no form; '' and longer: a new product with this name; an id: that product is being changed. */
+  const [creating, setCreating] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const canCreate = manage || Boolean(onCreate)
+  const create = () => {
+    if (onCreate) onCreate(query.trim())
+    else setCreating(query.trim())
+  }
+  const remove = (product: AnyProduct) => {
+    const name = displayName(product, lang)
+    if (window.confirm(t('products.remove.confirm', { name }))) void removeCustomProduct(product.id)
+  }
 
   // «Усі» comes first and is open at the start: the whole table, not one shelf of it.
   const shelves: Shelf[] = custom.length > 0 ? [ALL, MINE, ...PRODUCT_GROUPS] : [ALL, ...PRODUCT_GROUPS]
@@ -75,8 +92,16 @@ export function ProductTable({
         </span>
       </>
     )
+    const own = manage && isCustomProduct(product)
+    if (own && editing === product.id) {
+      return (
+        <li key={product.id} className="kd-ptable-item kd-ptable-editing">
+          <CustomProductForm product={product} onDone={() => setEditing(null)} onCancel={() => setEditing(null)} />
+        </li>
+      )
+    }
     return (
-      <li key={product.id} className="kd-ptable-item">
+      <li key={product.id} className={own ? 'kd-ptable-item kd-ptable-own' : 'kd-ptable-item'}>
         {onPick ? (
           <button type="button" className="kd-ptable-row kd-ptable-pick" onClick={() => onPick(name)}>
             {body}
@@ -84,54 +109,73 @@ export function ProductTable({
         ) : (
           <div className="kd-ptable-row">{body}</div>
         )}
+        {own && (
+          <div className="kd-ptable-own-actions">
+            <span className="kd-ptable-badge">{t('products.mine')}</span>
+            <button type="button" className="kd-ptable-own-button" aria-label={t('products.editOf', { name })} onClick={() => setEditing(product.id)}>
+              {t('products.edit')}
+            </button>
+            <button type="button" className="kd-ptable-own-button kd-ptable-own-danger" aria-label={t('products.removeOf', { name })} onClick={() => remove(product)}>
+              {t('products.remove')}
+            </button>
+          </div>
+        )}
       </li>
     )
   }
 
   return (
     <div className="kd-ptable">
-      <label className="kd-ptable-label" htmlFor={searchId}>
-        {t('products.search')}
-      </label>
-      <input
-        id={searchId}
-        className="kd-ptable-search"
-        type="search"
-        autoComplete="off"
-        autoFocus={autoFocus}
-        maxLength={80}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {!searching && (
-        <div className="kd-ptable-shelves" role="group" aria-label={t('products.shelves')}>
-          {shelves.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className="kd-ptable-shelf"
-              aria-pressed={current === id}
-              onClick={() => setShelf(id)}
-            >
-              {t(`products.group.${id}` as StringKey)}
-            </button>
-          ))}
+      <div className="kd-ptable-tools">
+        <div className="kd-ptable-tool kd-ptable-tool-search">
+          <label className="kd-ptable-label" htmlFor={searchId}>
+            {t('products.search')}
+          </label>
+          <input
+            id={searchId}
+            className="kd-ptable-search"
+            type="search"
+            autoComplete="off"
+            autoFocus={autoFocus}
+            maxLength={80}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
+        <div className="kd-ptable-tool">
+          <label className="kd-ptable-label" htmlFor={shelfId}>
+            {t('products.shelves')}
+          </label>
+          <select
+            id={shelfId}
+            className="kd-ptable-search kd-ptable-select"
+            value={current}
+            // A search looks through everything: the kind of product narrows only the plain table.
+            disabled={searching}
+            onChange={(event) => setShelf(event.target.value as Shelf)}
+          >
+            {shelves.map((id) => (
+              <option key={id} value={id}>
+                {t(`products.group.${id}` as StringKey)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {canCreate && creating === null && (
+          <button type="button" className="kd-ptable-create-button" onClick={create}>
+            + {t('products.create')}
+          </button>
+        )}
+      </div>
+      {creating !== null && (
+        <CustomProductForm name={creating} onDone={() => setCreating(null)} onCancel={() => setCreating(null)} />
       )}
       <p className="kd-ptable-note" aria-live="polite">
         {shown.length === 0
-          ? t(onPick ? 'products.none.pick' : 'products.none')
+          ? t(canCreate ? 'products.none.pick' : 'products.none')
           : t('products.per100', { n: shown.length })}
       </p>
       {shown.length > 0 && <ul className="kd-ptable-list">{shown.map(row)}</ul>}
-      {onCreate && (
-        <div className="kd-ptable-create">
-          <p className="kd-ptable-note">{t('products.create.hint')}</p>
-          <button type="button" className="kd-ptable-create-button" onClick={() => onCreate(query.trim())}>
-            + {t('products.create')}
-          </button>
-        </div>
-      )}
     </div>
   )
 }

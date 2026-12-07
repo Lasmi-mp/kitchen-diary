@@ -231,7 +231,7 @@ describe('ingredient names', () => {
     expect(field).toHaveAttribute('aria-expanded', 'true')
     const list = screen.getByRole('listbox', { name: 'Products from the dictionary' })
     const options = within(list).getAllByRole('option')
-    expect(options[0]).toHaveTextContent('egg')
+    expect(options[0]).toHaveTextContent('Egg')
 
     fireEvent.keyDown(field, { key: 'ArrowDown' })
     expect(field).toHaveAttribute('aria-activedescendant', options[0].id)
@@ -239,7 +239,7 @@ describe('ingredient names', () => {
     fireEvent.keyDown(field, { key: 'ArrowDown' })
     fireEvent.keyDown(field, { key: 'ArrowUp' })
     fireEvent.keyDown(field, { key: 'Enter' })
-    expect(field).toHaveValue('egg')
+    expect(field).toHaveValue('Egg')
     expect(field).toHaveAttribute('aria-expanded', 'false')
     // Enter on a chosen suggestion did not save the form.
     expect(allRecipes()).toEqual([])
@@ -253,7 +253,7 @@ describe('ingredient names', () => {
     // A tap takes a suggestion; the name is written in the language of the interface.
     fireEvent.change(field, { target: { value: 'бор' } })
     const first = within(screen.getByRole('listbox')).getAllByRole('option')[0]
-    expect(first.textContent).toMatch(/^[a-z ]+$/)
+    expect(first.textContent).toMatch(/^[A-Z][a-z ]+$/)
     fireEvent.click(first)
     expect(field).toHaveValue(first.textContent)
   })
@@ -263,17 +263,17 @@ describe('ingredient names', () => {
     const open = screen.getByRole('button', { name: 'Choose ingredient 1 from the list' })
     fireEvent.click(open)
     const dialog = screen.getByRole('dialog', { name: 'Choose a product' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Legumes' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: /^lentils/ }))
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Kind of product' }), { target: { value: 'legumes' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Lentils/ }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('lentils')
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('Lentils')
     expect(open).toHaveFocus()
 
     // Closing without a choice leaves the name alone.
     fireEvent.click(open)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('lentils')
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('Lentils')
   })
 
   test('an ingredient that is not in the product list cannot be saved by accident', async () => {
@@ -284,7 +284,7 @@ describe('ingredient names', () => {
     // A spelling the list knows becomes the name the list has.
     fireEvent.change(field, { target: { value: 'Carrots' } })
     fireEvent.blur(field)
-    expect(field).toHaveValue('carrot')
+    expect(field).toHaveValue('Carrot')
     expect(screen.getByText('41 kcal per 100 g')).toBeInTheDocument()
 
     fireEvent.change(field, { target: { value: 'kartoshka' } })
@@ -303,8 +303,8 @@ describe('ingredient names', () => {
     const dialog = screen.getByRole('dialog', { name: 'Choose a product' })
     expect(within(dialog).getByLabelText('Find a product')).toHaveValue('kartoshka')
     fireEvent.change(within(dialog).getByLabelText('Find a product'), { target: { value: 'potato' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: /^potato\s*77/ }))
-    expect(field).toHaveValue('potato')
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Potato\s*77/ }))
+    expect(field).toHaveValue('Potato')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -329,6 +329,6 @@ describe('ingredient names', () => {
     render(<EditorScreen />)
     const field = screen.getByRole('combobox', { name: 'Інгредієнт 1' })
     fireEvent.change(field, { target: { value: 'яй' } })
-    expect(within(screen.getByRole('listbox', { name: 'Продукти зі словника' })).getAllByRole('option')[0]).toHaveTextContent('яйце')
+    expect(within(screen.getByRole('listbox', { name: 'Продукти зі словника' })).getAllByRole('option')[0]).toHaveTextContent('Яйце')
   })
 })

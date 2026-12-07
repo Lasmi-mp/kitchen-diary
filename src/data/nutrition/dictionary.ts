@@ -324,7 +324,13 @@ export type Lang = 'uk' | 'en'
 
 /** The product's name in the given language (custom products have one name). */
 export function displayName(p: AnyProduct, lang: Lang): string {
-  return 'name' in p ? p.name : lang === 'uk' ? p.uk : p.en
+  return capitalize('name' in p ? p.name : lang === 'uk' ? p.uk : p.en)
+}
+
+/** Product names are shown with a capital first letter, whatever case they were stored in. */
+export function capitalize(name: string): string {
+  const [first = ''] = Array.from(name)
+  return first.toLocaleUpperCase() + name.slice(first.length)
 }
 
 function startsAtWord(text: string, q: string): boolean {

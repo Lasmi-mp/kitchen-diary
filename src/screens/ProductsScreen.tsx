@@ -2,12 +2,11 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { t } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import { CalorieCalc } from './CalorieCalc'
-import { MyProducts } from './MyProducts'
 import { ProductTable } from './ProductTable'
 import './categories.css'
 import './product-table.css'
 
-const PAGES = ['table', 'calc', 'mine'] as const
+const PAGES = ['table', 'calc'] as const
 type Page = (typeof PAGES)[number]
 const STORE = 'kd.productsPage'
 
@@ -22,7 +21,8 @@ function startPage(): Page {
 
 /**
  * Everything about products in one place, apart from recipes (architecture §17.1): the whole table
- * with calories, a calculator for a set of products, and the user's own products.
+ * with calories — where the user's own products are added, changed and removed too — and a calculator
+ * for a set of products.
  */
 export function ProductsScreen() {
   const id = useId()
@@ -73,11 +73,10 @@ export function ProductsScreen() {
               {t('products.table.title')}
             </h2>
             <p className="kd-products-hint">{t('products.table.intro')}</p>
-            <ProductTable />
+            <ProductTable manage />
           </section>
         )}
         {page === 'calc' && <CalorieCalc />}
-        {page === 'mine' && <MyProducts />}
       </div>
     </div>
   )

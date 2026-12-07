@@ -61,13 +61,17 @@ test('add: name and emoji; an empty or taken name is explained', () => {
   expect(within(form).getByRole('alert')).toHaveTextContent('There is already a category with this name.')
 
   fireEvent.change(name, { target: { value: '  Pancakes ' } })
-  const pick = within(form).getByRole('group', { name: 'Choose an emoji' })
-  const emoji = within(pick).getAllByRole('button')[1]
+  fireEvent.click(within(form).getByRole('button', { name: 'Choose an emoji' }))
+  const dialog = screen.getByRole('dialog', { name: 'Choose an emoji' })
+  const emoji = within(within(dialog).getByRole('group', { name: 'Dishes' })).getAllByRole('button')[1]
+  const chosen = emoji.textContent as string
+  expect(chosen).not.toBe('')
   fireEvent.click(emoji)
-  expect(emoji).toHaveAttribute('aria-pressed', 'true')
-  expect(within(form).getByLabelText('Emoji (optional)')).toHaveValue(emoji.textContent)
+  // Choosing closes the window and the button now shows the choice.
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: `Change the emoji, now ${chosen}` })).toBeInTheDocument()
   fireEvent.click(within(form).getByRole('button', { name: 'Add category' }))
-  expect(allCategories().at(-1)).toMatchObject({ name: 'Pancakes', emoji: emoji.textContent })
+  expect(allCategories().at(-1)).toMatchObject({ name: 'Pancakes', emoji: chosen })
   expect(screen.getByRole('status')).toHaveTextContent('Category “Pancakes” added.')
   expect(name).toHaveValue('')
   expect(screen.getByRole('link', { name: 'Pancakes: 0 recipes' })).toBeInTheDocument()
@@ -85,7 +89,12 @@ test('rename and change the emoji; a name another category has is refused', () =
   expect(within(item).getByRole('alert')).toHaveTextContent('There is already a category with this name.')
 
   fireEvent.change(name, { target: { value: 'Mornings' } })
-  fireEvent.change(within(item).getByLabelText('Emoji (optional)'), { target: { value: '🌅' } })
+  fireEvent.click(within(item).getByRole('button', { name: 'Choose an emoji' }))
+  fireEvent.change(within(screen.getByRole('dialog', { name: 'Choose an emoji' })).getByLabelText('Your own'), {
+    target: { value: '🌅' },
+  })
+  fireEvent.keyDown(screen.getByRole('dialog', { name: 'Choose an emoji' }), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(within(item).getByRole('button', { name: 'Save' }))
   expect(allCategories()[0]).toMatchObject({ id: first.id, name: 'Mornings', emoji: '🌅' })
   expect(screen.getByRole('link', { name: 'Mornings: 0 recipes' })).toBeInTheDocument()
@@ -169,9 +178,37 @@ test('the emoji field keeps one emoji, however many code points it has', () => {
   expect(firstGraphemes('🇺🇦x')).toBe('🇺🇦')
   expect(firstGraphemes('👍🏽')).toBe('👍🏽')
   render(<CategoriesScreen />)
-  const field = within(screen.getByRole('region', { name: 'New category' })).getByLabelText('Emoji (optional)')
+  const form = screen.getByRole('region', { name: 'New category' })
+  fireEvent.click(within(form).getByRole('button', { name: 'Choose an emoji' }))
+  const field = within(screen.getByRole('dialog', { name: 'Choose an emoji' })).getByLabelText('Your own')
   fireEvent.change(field, { target: { value: '🧑‍🍳🍰' } })
   expect(field).toHaveValue('🧑‍🍳')
+})
+
+test('the emoji window: none, search, the cross and Escape', () => {
+  const [first] = SAMPLE_CATEGORIES
+  render(<CategoriesScreen />)
+  fireEvent.click(screen.getByRole('button', { name: `Edit category: ${first.name}` }))
+  const item = screen.getByRole('button', { name: 'Save' }).closest('li') as HTMLElement
+  const open = () => fireEvent.click(within(item).getByRole('button', { name: /^(Choose an emoji|Change the emoji)/ }))
+
+  open()
+  let dialog = screen.getByRole('dialog', { name: 'Choose an emoji' })
+  expect(within(dialog).getByRole('group', { name: 'Dishes' })).toBeInTheDocument()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close the emoji window' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  open()
+  dialog = screen.getByRole('dialog', { name: 'Choose an emoji' })
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  open()
+  dialog = screen.getByRole('dialog', { name: 'Choose an emoji' })
+  fireEvent.change(within(dialog).getByLabelText('Your own'), { target: { value: '🍰' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'No emoji' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(within(item).getByRole('button', { name: 'Choose an emoji' })).toBeInTheDocument()
 })
 
 test('the fallback without Intl.Segmenter keeps joined emoji together too', () => {

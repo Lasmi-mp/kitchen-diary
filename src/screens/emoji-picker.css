@@ -1,0 +1,116 @@
+/* One emoji for a category: a button, and a small window with a compact grid */
+.kd-emoji-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kd-emoji-trigger:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-emoji-current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.kd-emoji-panel {
+  max-width: 460px;
+}
+
+.kd-emoji-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 12px;
+}
+
+.kd-emoji-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kd-emoji-own-input {
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.kd-emoji-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(352px, 50vh);
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.kd-emoji-none {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+/* The cells touch each other: 44 px to tap, nothing wasted between them */
+.kd-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+
+.kd-emoji-grid + .kd-emoji-grid {
+  padding-top: 4px;
+  border-top: 1px solid var(--kd-border);
+}
+
+.kd-emoji-cell {
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--kd-radius-m);
+  cursor: pointer;
+}
+
+.kd-emoji-cell:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-emoji-cell[aria-pressed='true'],
+.kd-emoji-none[aria-pressed='true'] {
+  background: var(--kd-surface-2);
+  border-color: var(--kd-accent);
+}
+
+.kd-emoji-trigger:focus-visible,
+.kd-emoji-none:focus-visible,
+.kd-emoji-cell:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}

@@ -31,35 +31,93 @@
   border-bottom-color: var(--kd-accent);
 }
 
-.kd-ptable-shelves {
+/* Search, the kind of product and "add my own" in one line */
+.kd-ptable-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 8px 16px;
 }
 
-.kd-ptable-shelf {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
+.kd-ptable-tool {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.kd-ptable-tool-search {
+  flex: 2 1 220px;
+}
+
+.kd-ptable-select {
+  cursor: pointer;
+}
+
+.kd-ptable-select option {
   color: var(--kd-text);
-  background: transparent;
-  border: 2px solid var(--kd-border);
+  background: var(--kd-surface);
+}
+
+.kd-ptable-select:disabled {
+  color: var(--kd-text-muted);
+  cursor: default;
+}
+
+.kd-ptable-pick:focus-visible,
+.kd-ptable-own-button:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+/* The user's own product: the same row, plus a mark and two buttons */
+.kd-ptable-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.kd-ptable-own > .kd-ptable-row {
+  flex: 1 1 240px;
+  width: auto;
+}
+
+.kd-ptable-own-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 4px;
+}
+
+.kd-ptable-badge {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-ptable-own-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: var(--kd-surface-2);
+  border: 0;
   border-radius: var(--kd-radius-l);
   cursor: pointer;
 }
 
-.kd-ptable-shelf[aria-pressed='true'] {
-  color: var(--kd-on-accent);
-  background: var(--kd-accent);
-  border-color: var(--kd-accent);
+.kd-ptable-own-danger {
+  color: var(--kd-danger);
+  background: transparent;
+  border: 2px solid currentColor;
 }
 
-.kd-ptable-shelf:focus-visible,
-.kd-ptable-pick:focus-visible {
-  outline: 2px solid var(--kd-accent);
-  outline-offset: 2px;
+.kd-ptable-editing {
+  padding: 8px 0;
 }
 
 .kd-ptable-note {
@@ -125,14 +183,6 @@
   white-space: nowrap;
 }
 
-.kd-ptable-create {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding-top: 8px;
-}
-
 .kd-ptable-create-button,
 .kd-calc-button {
   min-height: 44px;
@@ -145,6 +195,7 @@
   border: 2px solid var(--kd-border);
   border-radius: var(--kd-radius-l);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .kd-ptable-create-button:hover,
@@ -257,24 +308,10 @@
   background: var(--kd-surface-2);
 }
 
-/* Phone: the shelves are one strip that scrolls sideways, so the products start on the first screen */
+/* Phone: name on one line, numbers under it: every row looks the same */
 @media (max-width: 599px) {
-  .kd-ptable-shelves {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 2px 2px 8px;
-    scroll-snap-type: x proximity;
-  }
-
-  /* Name on one line, numbers under it: every row looks the same */
   .kd-ptable-name {
     flex: 1 1 100%;
-  }
-
-  .kd-ptable-shelf {
-    flex: none;
-    white-space: nowrap;
-    scroll-snap-align: start;
   }
 }
 
