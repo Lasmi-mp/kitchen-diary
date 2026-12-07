@@ -9,8 +9,17 @@ import {
 import type { SyncStatus } from '../sync/engine'
 import './sync.css'
 
+/**
+ * What to call the state on screen. The engine says "synced" whenever nothing is wrong, also in
+ * the seconds before a run starts; with changes still unsent, or before the very first run, the
+ * honest word is "waiting".
+ */
+export function shownState(status: SyncStatus): SyncStatus['state'] | 'waiting' {
+  return status.state === 'synced' && (status.pending > 0 || status.lastSyncedAt === null) ? 'waiting' : status.state
+}
+
 function stateLabel(status: SyncStatus): string {
-  return t(`sync.state.${status.state}` as StringKey)
+  return t(`sync.state.${shownState(status)}` as StringKey)
 }
 
 function explanation(status: SyncStatus): string | null {
@@ -28,9 +37,9 @@ function explanation(status: SyncStatus): string | null {
 /** A small dot with words: where the diary is right now (architecture §5 "Індикатор"). */
 export function SyncBadge({ status, compact = false }: { status: SyncStatus; compact?: boolean }) {
   return (
-    <span className="kd-sync-badge" data-state={status.state}>
+    <span className="kd-sync-badge" data-state={shownState(status) === 'waiting' ? 'syncing' : status.state}>
       <span className="kd-sync-dot" aria-hidden="true" />
-      {compact ? t(`sync.short.${status.state}` as StringKey) : stateLabel(status)}
+      {compact ? t(`sync.short.${shownState(status)}` as StringKey) : stateLabel(status)}
       {!compact && status.state === 'syncing' && status.progress && status.progress.total > 0 && (
         <span className="kd-sync-progress">
           {' '}
@@ -103,9 +112,9 @@ export function SyncPanel() {
       {emuName !== null && <p className="kd-sync-muted">{t('sync.emu.note', { name: emuName })}</p>}
       {text && <p className="kd-sync-text">{text}</p>}
       {notice && !failed && !signedIn && (
-        <p className="kd-sync-text" role="alert">{t(`sync.notice.${notice}` as StringKey)}</p>
+        <p className="kd-sync-text kd-sync-alert" role="alert">{t(`sync.notice.${notice}` as StringKey)}</p>
       )}
-      {failed && <p className="kd-sync-text" role="alert">{t('sync.action.failed')}</p>}
+      {failed && <p className="kd-sync-text kd-sync-alert" role="alert">{t('sync.action.failed')}</p>}
       {conflict ? (
         <div className="kd-sync-conflict" role="alert">
           <p className="kd-sync-conflict-title">{t('sync.conflict.title')}</p>

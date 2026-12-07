@@ -236,8 +236,13 @@ export function consumeGoogleReturn(
   const now = env.now()
   const ours = pending !== null && typeof pending.state === 'string' && pending.state !== ''
     && p.get('state') === pending.state
-  // Somebody else's answer (an old link, a crafted one): clean the address, change nothing.
-  if (!ours) return { back: '', result: 'ignored' }
+  // Not an answer this tab can trust: an old or crafted link, or the browser lost what the tab
+  // remembered before leaving. The session is not touched, but the person is told: coming back
+  // from Google to a screen that says nothing looks like a broken button.
+  if (!ours) {
+    if (!loadSession(env)) writeJson(env.session, GOOGLE_NOTICE_KEY, 'failed' satisfies SignInNotice)
+    return { back: '', result: 'ignored' }
+  }
   const back = typeof pending.back === 'string' ? pending.back : ''
   const silent = pending.silent === true
   if (silent) drop(env.local, GOOGLE_AWAY_KEY)

@@ -117,6 +117,16 @@
   max-width: 60ch;
 }
 
+/* A sign-in that did not happen must not look like the ordinary explanation above it */
+.kd-sync-alert {
+  padding: 12px 16px;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: var(--kd-surface-2);
+  border-left: 4px solid var(--kd-danger);
+  border-radius: var(--kd-radius-m);
+}
+
 .kd-sync-conflict {
   display: flex;
   flex-direction: column;

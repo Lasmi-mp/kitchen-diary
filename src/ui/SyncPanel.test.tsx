@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { SyncIndicator, SyncPanel } from './SyncPanel'
+import { SyncBadge, SyncIndicator, SyncPanel, shownState } from './SyncPanel'
 import { allRecipes, initLibrary, saveRecipe } from '../data/library'
 import { normalizeRecipe } from '../data/normalize'
 import { setLang } from '../i18n'
@@ -85,5 +85,35 @@ describe('sync with a made-up account on the developer machine', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument())
     // Signing out never touches the diary on this device
     expect(allRecipes().map((item) => item.title)).toEqual(['Syrnyky'])
+  })
+})
+
+describe('the words for the state', () => {
+  it('never says "synced" while changes are unsent or before the very first run', () => {
+    expect(shownState({ state: 'synced', pending: 3, lastSyncedAt: null })).toBe('waiting')
+    expect(shownState({ state: 'synced', pending: 0, lastSyncedAt: null })).toBe('waiting')
+    expect(shownState({ state: 'synced', pending: 1, lastSyncedAt: 5 })).toBe('waiting')
+    expect(shownState({ state: 'synced', pending: 0, lastSyncedAt: 5 })).toBe('synced')
+    expect(shownState({ state: 'local-only', pending: 3, lastSyncedAt: null })).toBe('local-only')
+    expect(shownState({ state: 'error', pending: 3, lastSyncedAt: null })).toBe('error')
+
+    const { rerender } = render(<SyncBadge status={{ state: 'synced', pending: 3, lastSyncedAt: null }} />)
+    expect(screen.getByText('Waiting to sync')).toBeInTheDocument()
+    expect(screen.queryByText('Synced')).not.toBeInTheDocument()
+    rerender(<SyncBadge status={{ state: 'synced', pending: 0, lastSyncedAt: 5 }} />)
+    expect(screen.getByText('Synced')).toBeInTheDocument()
+  })
+
+  it('shows a refused sign-in as a marked warning, not as one more grey line', () => {
+    sessionStorage.setItem('kd.google.notice', JSON.stringify('no-drive'))
+    try {
+      startSync(at('https://example.github.io/kitchen-diary/'))
+      render(<SyncPanel />)
+      const alert = screen.getByRole('alert')
+      expect(alert).toHaveTextContent(/was not allowed to keep its data in your Google Drive/)
+      expect(alert).toHaveClass('kd-sync-alert')
+    } finally {
+      sessionStorage.clear()
+    }
   })
 })

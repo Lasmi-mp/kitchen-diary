@@ -5,6 +5,7 @@ export const SYNC_STRINGS = {
   'sync.copy.otherDevice': ['{title} (copy from another device)', '{title} (копія з іншого пристрою)'],
   'sync.state.local-only': ['Only on this device', 'Лише на цьому пристрої'],
   'sync.state.synced': ['Synced', 'Синхронізовано'],
+  'sync.state.waiting': ['Waiting to sync', 'Чекає на синхронізацію'],
   'sync.state.syncing': ['Syncing…', 'Синхронізується…'],
   'sync.state.offline': ['No connection', 'Немає звʼязку'],
   'sync.state.needs-refresh': ['Sign in again', 'Увійдіть знову'],
@@ -13,6 +14,7 @@ export const SYNC_STRINGS = {
   // Short forms for the header, where the full words do not fit next to the name on a phone
   'sync.short.local-only': ['On device', 'На пристрої'],
   'sync.short.synced': ['In cloud', 'У хмарі'],
+  'sync.short.waiting': ['Waiting…', 'Чекає…'],
   'sync.short.syncing': ['Syncing…', 'Оновлюю…'],
   'sync.short.offline': ['Offline', 'Без звʼязку'],
   'sync.short.needs-refresh': ['Sign in', 'Увійдіть'],

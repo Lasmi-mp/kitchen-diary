@@ -165,6 +165,8 @@ describe('coming back from Google', () => {
     const stranger = makeEnv()
     expect(consumeGoogleReturn(good, CLIENT, stranger.env)).toEqual({ back: '', result: 'ignored' })
     expect(stranger.local.data.size).toBe(0)
+    // Nothing is trusted, but the screen must not stay silent after a trip to Google.
+    expect(readSignInNotice(stranger.session)).toBe('failed')
 
     const pending = t.session.data.get(GOOGLE_PENDING_KEY)!
     expect(consumeGoogleReturn(good.replace(/state=[^&]+/, 'state=forged'), CLIENT, t.env)).toEqual({ back: '', result: 'ignored' })
