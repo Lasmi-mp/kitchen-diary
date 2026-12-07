@@ -19,12 +19,23 @@ const SEARCH_LIMIT = 60
  * calories with protein, fat and carbs per 100 g. With `onPick` the rows are buttons — this is how
  * an ingredient is chosen from the list in the editor; without it the table is only for reading.
  */
-export function ProductTable({ onPick, autoFocus = false }: { onPick?: (name: string) => void; autoFocus?: boolean }) {
+export function ProductTable({
+  onPick,
+  onCreate,
+  autoFocus = false,
+  initialQuery = '',
+}: {
+  onPick?: (name: string) => void
+  /** "There is no such product, let me add my own": gets what was typed in the search. */
+  onCreate?: (typed: string) => void
+  autoFocus?: boolean
+  initialQuery?: string
+}) {
   const lang = useLang()
   const locale = lang === 'uk' ? 'uk-UA' : 'en-GB'
   const custom = useCustomProducts()
   const searchId = useId()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [shelf, setShelf] = useState<Shelf>(PRODUCT_GROUPS[0])
 
   const shelves: Shelf[] = custom.length > 0 ? [MINE, ...PRODUCT_GROUPS] : [...PRODUCT_GROUPS]
@@ -110,6 +121,14 @@ export function ProductTable({ onPick, autoFocus = false }: { onPick?: (name: st
           : t('products.per100', { n: shown.length })}
       </p>
       {shown.length > 0 && <ul className="kd-ptable-list">{shown.map(row)}</ul>}
+      {onCreate && (
+        <div className="kd-ptable-create">
+          <p className="kd-ptable-note">{t('products.create.hint')}</p>
+          <button type="button" className="kd-ptable-create-button" onClick={() => onCreate(query.trim())}>
+            + {t('products.create')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

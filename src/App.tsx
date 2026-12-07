@@ -10,6 +10,7 @@ import { RecipeScreen } from './screens/RecipeScreen'
 import { EditorScreen } from './screens/EditorScreen'
 import { CategoriesScreen } from './screens/CategoriesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { ProductsScreen } from './screens/ProductsScreen'
 import { SharedScreen } from './screens/SharedScreen'
 import { TrashScreen } from './screens/TrashScreen'
 import { FridgeScreen } from './screens/FridgeScreen'
@@ -32,6 +33,7 @@ export default function App() {
         {route.name === 'edit' && <EditorScreen key={route.id} id={route.id} />}
         {route.name === 'new' && <EditorScreen />}
         {route.name === 'categories' && <CategoriesScreen />}
+        {route.name === 'products' && <ProductsScreen />}
         {route.name === 'settings' && <SettingsScreen />}
         {route.name === 'trash' && <TrashScreen />}
         {route.name === 'fridge' && <FridgeScreen />}

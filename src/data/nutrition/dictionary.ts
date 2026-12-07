@@ -212,10 +212,14 @@ const FRIED = new RegExp(`^смажен${ADJ}$|^fried$`, 'u')
 
 /** A dry-weight product and what it weighs once boiled (the table has a row for it). */
 const COOKED_SIBLING: Readonly<Record<string, string>> = {
-  rice: 'rice-cooked', 'round-rice': 'rice-cooked', 'brown-rice': 'rice-cooked',
-  pasta: 'pasta-cooked', buckwheat: 'buckwheat-cooked',
-  'red-beans': 'canned-red-beans', 'white-beans': 'canned-white-beans', chickpeas: 'canned-chickpeas',
-  potato: 'potato-boiled', shrimp: 'cooked-shrimp',
+  rice: 'rice-cooked', 'round-rice': 'rice-cooked', 'brown-rice': 'brown-rice-cooked', 'wild-rice': 'wild-rice-cooked',
+  pasta: 'pasta-cooked', buckwheat: 'buckwheat-cooked', millet: 'millet-cooked', bulgur: 'bulgur-cooked',
+  couscous: 'couscous-cooked', quinoa: 'quinoa-cooked', 'pearl-barley': 'pearl-barley-cooked', oats: 'oats-cooked',
+  spelt: 'spelt-cooked', 'egg-noodles': 'egg-noodles-cooked', 'rice-noodles': 'rice-noodles-cooked',
+  lentils: 'lentils-cooked', 'split-peas': 'split-peas-cooked',
+  'red-beans': 'canned-red-beans', 'white-beans': 'canned-white-beans', 'black-beans': 'canned-black-beans',
+  chickpeas: 'canned-chickpeas',
+  potato: 'potato-boiled', shrimp: 'cooked-shrimp', mussels: 'mussels-cooked',
 }
 /**
  * Products whose weight grows 2–3 times in cooking: «варена сочевиця» must not be priced as dry
@@ -226,16 +230,20 @@ const DRY_WEIGHT = new Set<string>([
   'wild-rice', 'egg-noodles', 'rice-noodles', 'soba', 'fresh-pasta', 'millet', 'pearl-barley', 'bulgur',
   'couscous', 'quinoa', 'spelt', 'oats', 'farina', 'semolina', 'cornmeal', 'lentils', 'red-lentils',
   'split-peas', 'soybeans', 'mung-beans', 'black-beans', 'pinto-beans', 'dried-mushrooms',
+  'glutinous-rice', 'wheat-groats', 'amaranth', 'barley', 'rye-grain', 'green-buckwheat', 'wholewheat-pasta',
+  'glass-noodles', 'instant-noodles', 'fava-beans', 'black-eyed-peas', 'adzuki', 'soy-chunks',
 ])
 
 /** Fat per 100 g of rows that differ only by fat: the rows of one family are alternatives. */
 const FAT_FAMILIES: readonly (readonly (readonly [id: string, fat: number])[])[] = [
-  [['skim-milk', 0], ['milk-lowfat', 1], ['milk', 3.25]],
-  [['cream', 19], ['heavy-cream', 36]],
+  [['skim-milk', 0], ['milk-lowfat', 1], ['milk-2', 2], ['milk', 3.25]],
+  [['half-and-half', 11.5], ['cream', 19], ['heavy-cream', 36]],
   [['sour-cream-light', 12], ['sour-cream', 19.35]],
-  [['cottage-cheese-lowfat', 0.3], ['cottage-cheese', 4.3]],
-  [['kefir', 1]], [['yogurt', 3.25]], [['greek-yogurt', 5]], [['butter', 81]], [['mayonnaise', 75]],
-  [['ryazhanka', 3.3]], [['buttermilk', 1]],
+  [['cottage-cheese-lowfat', 0.3], ['cottage-cheese-1', 1], ['cottage-cheese-2', 2.27], ['cottage-cheese', 4.3]],
+  [['yogurt-skim', 0.18], ['yogurt-lowfat', 1.55], ['yogurt', 3.25]],
+  [['greek-yogurt-nonfat', 0.39], ['greek-yogurt-lowfat', 1.92], ['greek-yogurt', 5]],
+  [['light-mayonnaise', 22.2], ['mayonnaise', 75]],
+  [['kefir', 1]], [['butter', 81]], [['ryazhanka', 3.3]], [['buttermilk', 1]],
 ]
 /** A fat percentage in the name is trusted only this close (percentage points) to a row. */
 const FAT_TOLERANCE = 2

@@ -1,8 +1,21 @@
 import { useId, useRef, useState, type SyntheticEvent } from 'react'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 import { newId } from '../data/library'
-import type { CustomProduct } from '../data/nutrition'
-import { saveCustomProduct } from './custom-products'
+import { PRODUCTS, displayName, namesOf, normalizeName, type AnyProduct, type CustomProduct } from '../data/nutrition'
+import { saveCustomProduct, useCustomProducts } from './custom-products'
+
+/** The product that already goes by exactly this name (or one of its other names), if any. */
+export function sameNameProduct(name: string, own: readonly CustomProduct[], exceptId?: string): AnyProduct | null {
+  const wanted = normalizeName(name)
+  if (!wanted) return null
+  for (const product of own) {
+    if (product.id !== exceptId && normalizeName(product.name) === wanted) return product
+  }
+  for (const product of PRODUCTS) {
+    if (namesOf(product).some((other) => normalizeName(other) === wanted)) return product
+  }
+  return null
+}
 import './products.css'
 
 type Field = 'name' | 'kcal' | 'protein' | 'fat' | 'carbs' | 'piece'
@@ -32,6 +45,8 @@ export function CustomProductForm({
   onCancel(): void
 }) {
   const id = useId()
+  const lang = useLang()
+  const own = useCustomProducts()
   const [values, setValues] = useState<Record<Field, string>>({
     name: product?.name ?? startName,
     kcal: text(product?.kcal),
@@ -54,6 +69,9 @@ export function CustomProductForm({
     const found: Partial<Record<Field, string>> = {}
     const name = values.name.trim()
     if (!name) found.name = t('products.error.name')
+    // One product, one name: «картопля» must not get a twin «картошка» by accident.
+    const twin = name ? sameNameProduct(name, own, productId) : null
+    if (twin) found.name = t('products.error.exists', { name: displayName(twin, lang) })
     const kcal = optional(values.kcal)
     if (kcal === undefined || Number.isNaN(kcal) || kcal > 900) found.kcal = t('products.error.kcal')
     const extra: Partial<Record<'protein' | 'fat' | 'carbs' | 'piece', number>> = {}

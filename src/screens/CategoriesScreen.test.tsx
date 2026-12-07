@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { setLang } from '../i18n'
-import { allCategories, findRecipe, readSetting, saveRecipe, setLibrary, writeSetting } from '../data/library'
+import { allCategories, findRecipe, saveRecipe, setLibrary, writeSetting } from '../data/library'
 import { SAMPLE_CATEGORIES } from '../data/sample'
 import { CategoriesScreen, categoryHref, firstGraphemes } from './CategoriesScreen'
 
@@ -141,43 +141,6 @@ test('Ukrainian texts', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Категорії' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Без категорії: рецептів — 1' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Додати категорію' })).toBeInTheDocument()
-})
-
-describe('my products', () => {
-  test('add, change and remove own products', async () => {
-    render(<CategoriesScreen />)
-    const section = screen.getByRole('region', { name: 'My products' })
-    expect(section).toHaveTextContent('No products of your own yet.')
-    fireEvent.click(within(section).getByRole('button', { name: '+ Add a product' }))
-    const form = within(section).getByRole('group', { name: 'Add a product' })
-    fireEvent.change(within(form).getByLabelText('Product name'), { target: { value: 'Granola' } })
-    fireEvent.change(within(form).getByLabelText('kcal per 100 g'), { target: { value: '450' } })
-    fireEvent.change(within(form).getByLabelText('Weight of one piece, g (optional)'), { target: { value: 'many' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Save product' }))
-    expect(within(form).getByText('Enter a number or leave the field empty.')).toBeInTheDocument()
-    fireEvent.change(within(form).getByLabelText('Weight of one piece, g (optional)'), { target: { value: '30' } })
-    await act(async () => {
-      fireEvent.click(within(form).getByRole('button', { name: 'Save product' }))
-    })
-    expect(section).toHaveTextContent('Granola450 kcal per 100 g')
-    const [saved] = readSetting<{ id: string }[]>('customProducts', [])
-    expect(saved).toMatchObject({ name: 'Granola', kcal: 450, gPerPiece: 30 })
-
-    fireEvent.click(within(section).getByRole('button', { name: 'Edit product: Granola' }))
-    const edit = within(section).getByRole('group', { name: 'Edit product: Granola' })
-    fireEvent.change(within(edit).getByLabelText('kcal per 100 g'), { target: { value: '400' } })
-    await act(async () => {
-      fireEvent.click(within(edit).getByRole('button', { name: 'Save product' }))
-    })
-    expect(readSetting('customProducts', [])).toEqual([{ id: saved.id, name: 'Granola', kcal: 400, gPerPiece: 30 }])
-
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await act(async () => {
-      fireEvent.click(within(section).getByRole('button', { name: 'Remove product: Granola' }))
-    })
-    expect(readSetting('customProducts', [])).toEqual([])
-    expect(section).toHaveTextContent('No products of your own yet.')
-  })
 })
 
 test('the focus stays on the row after a move to the end and after closing the edit form', () => {

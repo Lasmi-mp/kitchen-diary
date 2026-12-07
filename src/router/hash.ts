@@ -7,6 +7,8 @@ export type Route =
   | { name: 'edit'; id: string }
   | { name: 'new' }
   | { name: 'categories' }
+  /** The product table, the calorie calculator and the user's own products. */
+  | { name: 'products' }
   | { name: 'settings' }
   | { name: 'trash' }
   | { name: 'fridge' }
@@ -33,6 +35,7 @@ export function parseRoute(hash: string): Route {
     if (head === '') return { name: 'list' };
     if (head === 'new') return { name: 'new' };
     if (head === 'categories') return { name: 'categories' };
+    if (head === 'products') return { name: 'products' };
     if (head === 'settings') return { name: 'settings' };
     if (head === 'trash') return { name: 'trash' };
     if (head === 'fridge') return { name: 'fridge' };
@@ -53,6 +56,7 @@ export function routeToHash(route: Route): string {
     case 'edit': return `#/recipe/${route.id}/edit`;
     case 'new': return '#/new';
     case 'categories': return '#/categories';
+    case 'products': return '#/products';
     case 'settings': return '#/settings';
     case 'trash': return '#/trash';
     case 'fridge': return '#/fridge';

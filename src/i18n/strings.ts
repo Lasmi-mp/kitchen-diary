@@ -14,6 +14,7 @@ export const STRINGS = {
   'app.name': ['Kitchen Diary', 'Kitchen Diary'],
   'nav.recipes': ['Recipes', 'Рецепти'],
   'nav.categories': ['Categories', 'Категорії'],
+  'nav.products': ['Products', 'Продукти'],
   'nav.settings': ['Settings', 'Налаштування'],
   'nav.new': ['New recipe', 'Новий рецепт'],
   'nav.label': ['Main navigation', 'Головна навігація'],

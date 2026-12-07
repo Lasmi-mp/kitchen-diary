@@ -74,8 +74,8 @@ describe('bundled nutrition table: integrity', () => {
   it('keeps nutrition values in range', () => {
     for (const p of PRODUCTS) {
       expect(p.kcal, p.id).toBeGreaterThanOrEqual(0)
-      // Pure fat is ≈ 9 kcal/g; USDA gives lard 902 (factor 9.02). Nothing else may exceed 900.
-      expect(p.kcal, p.id).toBeLessThanOrEqual(p.id === 'lard' ? 902 : 900)
+      // Pure fat is ≈ 9 kcal/g; USDA gives lard and beef tallow 902 (factor 9.02). Nothing else may exceed 900.
+      expect(p.kcal, p.id).toBeLessThanOrEqual(p.id === 'lard' || p.id === 'beef-tallow' ? 902 : 900)
       for (const v of [p.protein, p.fat, p.carbs]) {
         expect(v, p.id).toBeGreaterThanOrEqual(0)
         expect(v, p.id).toBeLessThanOrEqual(100)
@@ -87,11 +87,14 @@ describe('bundled nutrition table: integrity', () => {
   // Energy in USDA tables uses food-specific Atwater factors; the general 4/4/9 estimate is off where
   // the carbohydrate "by difference" is mostly fibre (dried spices and herbs, bran, cocoa, citrus,
   // yeast), and where energy comes from something that is neither protein, fat nor carbohydrate:
-  // alcohol (wine, beer, spirits, vanilla extract) and acetic acid (vinegars).
+  // alcohol (wine, beer, cider, liqueurs, spirits, vanilla extract) and acetic acid (vinegars);
+  // and where USDA's specific protein factor is far below 4 (soybean sprouts, spirulina).
   const ATWATER_EXCEPTIONS = new Set([
     'lemon', 'lime', 'lemon-zest', 'oat-bran', 'wheat-bran', 'cocoa', 'dry-yeast', 'baking-powder',
     'vanilla-extract', 'red-wine', 'white-wine', 'beer', 'vodka', 'balsamic',
     'vinegar', 'cider-vinegar', 'wine-vinegar',
+    'dessert-wine', 'sparkling-wine', 'rose-wine', 'light-beer', 'cider', 'coffee-liqueur', 'cream-liqueur',
+    'soybean-sprouts', 'spirulina',
   ])
 
   it('roughly agrees with 4·protein + 4·carbs + 9·fat, or is an explained exception', () => {

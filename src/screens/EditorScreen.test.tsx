@@ -276,6 +276,54 @@ describe('ingredient names', () => {
     expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('lentils')
   })
 
+  test('an ingredient that is not in the product list cannot be saved by accident', async () => {
+    render(<EditorScreen />)
+    fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Soup' } })
+    const field = screen.getByRole('combobox', { name: 'Ingredient 1' })
+
+    // A spelling the list knows becomes the name the list has.
+    fireEvent.change(field, { target: { value: 'Carrots' } })
+    fireEvent.blur(field)
+    expect(field).toHaveValue('carrot')
+    expect(screen.getByText('41 kcal per 100 g')).toBeInTheDocument()
+
+    fireEvent.change(field, { target: { value: 'kartoshka' } })
+    fireEvent.blur(field)
+    expect(field).toHaveValue('kartoshka')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('“kartoshka” is not in the product list.')).toBeInTheDocument()
+
+    fireEvent.submit(field.closest('form')!)
+    expect(screen.getByRole('alert')).toHaveTextContent('Some ingredients are not from the product list.')
+    expect(allRecipes()).toEqual([])
+    expect(field).toHaveFocus()
+
+    // The list opens searched for what was typed; choosing a product settles the row.
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from the list' }))
+    const dialog = screen.getByRole('dialog', { name: 'Choose a product' })
+    expect(within(dialog).getByLabelText('Find a product')).toHaveValue('kartoshka')
+    fireEvent.change(within(dialog).getByLabelText('Find a product'), { target: { value: 'potato' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^potato\s*77/ }))
+    expect(field).toHaveValue('potato')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('a product that really is missing is added as a separate step', async () => {
+    render(<EditorScreen />)
+    const field = screen.getByRole('combobox', { name: 'Ingredient 1' })
+    fireEvent.change(field, { target: { value: 'Babusia mix' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add as my own product' }))
+    const form = screen.getByRole('group', { name: 'Add a product' })
+    expect(within(form).getByLabelText('Product name')).toHaveValue('Babusia mix')
+    fireEvent.change(within(form).getByLabelText('kcal per 100 g'), { target: { value: '300' } })
+    await act(async () => {
+      fireEvent.click(within(form).getByRole('button', { name: 'Save product' }))
+    })
+    expect(screen.queryByRole('group', { name: 'Add a product' })).not.toBeInTheDocument()
+    expect(field).toHaveValue('Babusia mix')
+    expect(screen.getByText('300 kcal per 100 g')).toBeInTheDocument()
+  })
+
   test('Ukrainian names in Ukrainian', () => {
     act(() => setLang('uk'))
     render(<EditorScreen />)

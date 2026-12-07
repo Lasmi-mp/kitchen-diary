@@ -6,7 +6,18 @@ import { ProductTable } from './ProductTable'
  * The product table as a window over the editor: tap a product and its name goes into the
  * ingredient row. Escape, the cross and a tap outside close it; focus stays inside while open.
  */
-export function ProductPicker({ onPick, onClose }: { onPick(name: string): void; onClose(): void }) {
+export function ProductPicker({
+  onPick,
+  onCreate,
+  onClose,
+  initialQuery,
+}: {
+  onPick(name: string): void
+  onCreate?: (typed: string) => void
+  onClose(): void
+  /** What was already typed in the row: the list opens searched for it. */
+  initialQuery?: string
+}) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
 
@@ -50,7 +61,7 @@ export function ProductPicker({ onPick, onClose }: { onPick(name: string): void;
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <ProductTable onPick={onPick} autoFocus />
+        <ProductTable onPick={onPick} onCreate={onCreate} initialQuery={initialQuery} autoFocus />
       </div>
     </div>
   )

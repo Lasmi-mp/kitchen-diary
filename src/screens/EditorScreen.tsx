@@ -27,11 +27,13 @@ import {
   type RichDoc,
   type Unit,
 } from '../data/library'
-import { displayName, suggestProducts } from '../data/nutrition'
+import { displayName, findProduct, suggestProducts } from '../data/nutrition'
 import { navigate, routeToHash } from '../router/hash'
 import { RatingInput } from '../ui/Rating'
 import { SuggestInput } from '../ui/SuggestInput'
 import { ProductPicker } from './ProductPicker'
+import { CustomProductForm } from './CustomProductForm'
+import './product-table.css'
 import { CategoryPicker } from './CategoryPicker'
 import { CoverPicker } from './CoverPicker'
 import { TagsField } from './TagsField'
@@ -225,6 +227,17 @@ export function EditorScreen({ id }: { id?: string }) {
   // The ingredient row (by its key) the product list is open for.
   const [picking, setPicking] = useState<number | null>(null)
   const pickButtons = useRef(new Map<number, HTMLButtonElement>())
+  // The row whose "add as my own product" form is open, and whether saving was refused because
+  // some ingredient is not from the product list (architecture §17.6: one product, one name).
+  const [creating, setCreating] = useState<{ key: number; name: string } | null>(null)
+  const [unlisted, setUnlisted] = useState(false)
+  const nameFields = useRef(new Map<number, HTMLDivElement>())
+  const productOf = (name: string) => (name.trim() ? findProduct(name, customProducts) : null)
+  /** «картоплі», «картопелька» → «картопля»: the name of the product as the list has it. */
+  const settleName = (key: number, name: string) => {
+    const product = productOf(name)
+    if (product && displayName(product, lang) !== name) patchRow(key, { name: displayName(product, lang) })
+  }
   const closePicker = () => {
     const key = picking
     setPicking(null)
@@ -389,6 +402,13 @@ export function EditorScreen({ id }: { id?: string }) {
       titleRef.current?.focus()
       return
     }
+    const stray = rows.find((row) => row.name.trim() && !productOf(row.name))
+    if (stray) {
+      setUnlisted(true)
+      nameFields.current.get(stray.key)?.querySelector('input')?.focus()
+      return
+    }
+    setUnlisted(false)
     const ingredients: Ingredient[] = rows
       .filter((row) => row.name.trim())
       .map((row) => ({
@@ -586,7 +606,13 @@ export function EditorScreen({ id }: { id?: string }) {
         <ul className="kd-rows">
           {rows.map((row, index) => (
             <li key={row.key} className="kd-row">
-              <div className="kd-row-name">
+              <div
+                className="kd-row-name"
+                ref={(node) => {
+                  if (node) nameFields.current.set(row.key, node)
+                  else nameFields.current.delete(row.key)
+                }}
+              >
                 <SuggestInput
                   className="kd-input"
                   value={row.name}
@@ -597,6 +623,8 @@ export function EditorScreen({ id }: { id?: string }) {
                     return names.length === 1 && fold(names[0]) === fold(query) ? [] : names
                   }}
                   onPick={(name) => patchRow(row.key, { name })}
+                  onBlur={() => settleName(row.key, row.name)}
+                  aria-invalid={(row.name.trim() !== '' && !productOf(row.name)) || undefined}
                   listLabel={t('products.suggestions')}
                   placeholder={t('editor.ingredient.name')}
                   aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
@@ -646,17 +674,57 @@ export function EditorScreen({ id }: { id?: string }) {
               >
                 ✕
               </button>
+              {row.name.trim() !== '' && creating?.key !== row.key && (() => {
+                const product = productOf(row.name)
+                return product ? (
+                  <p className="kd-row-state">
+                    {t('editor.ingredient.known', { n: Math.round(product.kcal) })}
+                  </p>
+                ) : (
+                  <p className="kd-row-state">
+                    <span className="kd-row-unknown">{t('editor.ingredient.unknown', { name: row.name.trim() })}</span>
+                    <button type="button" className="kd-row-fix" onClick={() => setPicking(row.key)}>
+                      {t('editor.ingredient.choose')}
+                    </button>
+                    <button type="button" className="kd-row-fix" onClick={() => setCreating({ key: row.key, name: row.name.trim() })}>
+                      {t('editor.ingredient.create')}
+                    </button>
+                  </p>
+                )
+              })()}
+              {creating?.key === row.key && (
+                <div className="kd-row-form">
+                  <CustomProductForm
+                    name={creating.name}
+                    onDone={(product) => {
+                      patchRow(row.key, { name: product.name })
+                      setCreating(null)
+                    }}
+                    onCancel={() => setCreating(null)}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
         <button type="button" className="kd-add" onClick={addRow}>
           + {t('editor.ingredient.add')}
         </button>
+        {unlisted && rows.some((row) => row.name.trim() && !productOf(row.name)) && (
+          <p className="kd-error" role="alert">
+            {t('editor.ingredient.block')}
+          </p>
+        )}
         {picking !== null && (
           <ProductPicker
+            initialQuery={productOf(rows.find((row) => row.key === picking)?.name ?? '') ? '' : rows.find((row) => row.key === picking)?.name.trim()}
             onPick={(name) => {
               patchRow(picking, { name })
               closePicker()
+            }}
+            onCreate={(typed) => {
+              setCreating({ key: picking, name: typed })
+              setPicking(null)
             }}
             onClose={closePicker}
           />

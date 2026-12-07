@@ -129,7 +129,7 @@ describe('findProduct: fallback', () => {
     expect(id('мигдальне борошно')).toBe('almond-flour')
     expect(id('кокосове молоко')).toBe('coconut-milk') // not cow's milk
     expect(id('лимонна кислота')).toBeNull() // not lemon
-    expect(id('яблучне пюре')).toBeNull() // not apples, not mashed potatoes
+    expect(id('яблучне пюре')).toBe('applesauce') // not apples, not mashed potatoes
     expect(id('томатна паста')).toBe('tomato-paste') // not pasta
     expect(id('мускатний горіх')).toBe('nutmeg') // not walnuts
     expect(id('цибулевий порошок')).toBe('onion-powder')
@@ -251,12 +251,24 @@ describe('findProduct: cooked words', () => {
     ['нут відварений', 'canned-chickpeas'],
     ['відварена картопля', 'potato-boiled'],
     ['креветки зварені', 'cooked-shrimp'],
+    ['сочевиця відварена', 'lentils-cooked'],
+    ['варена сочевиця', 'lentils-cooked'],
+    ['cooked lentils', 'lentils-cooked'],
+    ['вівсянка варена', 'oats-cooked'],
+    ['пшоно відварене', 'millet-cooked'],
+    ['кіноа відварена', 'quinoa-cooked'],
+    ['cooked quinoa', 'quinoa-cooked'],
+    ['булгур відварений', 'bulgur-cooked'],
+    ['перловка відварена', 'pearl-barley-cooked'],
+    ['горох відварений', 'split-peas-cooked'],
+    ['бурий рис відварений', 'brown-rice-cooked'],
+    ['мідії відварені', 'mussels-cooked'],
   ])('%s → %s (never the dry-weight row)', (name, expected) => {
     expect(id(name)).toBe(expected)
   })
 
   it('gives no match for a cooked dry-weight product that has no cooked row', () => {
-    for (const n of ['сочевиця відварена', 'варена сочевиця', 'вівсянка варена', 'пшоно відварене', 'кіноа відварена', 'cooked lentils', 'cooked quinoa'])
+    for (const n of ['маш відварений', 'варена соя', 'червона сочевиця відварена', 'варена пшенична крупа', 'cooked mung beans', 'boiled adzuki beans'])
       expect(id(n), n).toBeNull()
   })
 
@@ -296,14 +308,24 @@ describe('findProduct: fat percentage', () => {
     expect(id('сметана 20%')).toBe('sour-cream')
     expect(id('вершки 33%')).toBe('heavy-cream')
     expect(id('молоко 1%')).toBe('milk-lowfat')
+    expect(id('вершки 10%')).toBe('half-and-half')
+    expect(id('йогурт 0%')).toBe('yogurt-skim')
+    expect(id('кисломолочний сир 2%')).toBe('cottage-cheese-2')
   })
 
   it('otherwise picks the nearest row of the same family', () => {
     expect(id('вершки 35%')).toBe('heavy-cream')
     expect(id('вершки 20 %')).toBe('cream')
-    expect(id('молоко 2,5%')).toBe('milk')
+    expect(id('молоко 2,5%')).toBe('milk-2')
+    expect(id('молоко 2,2%')).toBe('milk-2')
+    expect(id('молоко 2,7%')).toBe('milk') // 3.25 % is nearer than 2 %
     expect(id('молоко 3,2 % жирності')).toBe('milk')
     expect(id('молоко 1,5%')).toBe('milk-lowfat')
+    expect(id('вершки 12%')).toBe('half-and-half')
+    expect(id('сир кисломолочний 2,5%')).toBe('cottage-cheese-2')
+    expect(id('йогурт 1%')).toBe('yogurt-lowfat')
+    expect(id('йогурт 3,5%')).toBe('yogurt')
+    expect(id('майонез 21%')).toBe('light-mayonnaise')
     expect(id('молоко 0,5%')).toBe('skim-milk')
     expect(id('сир кисломолочний 0%')).toBe('cottage-cheese-lowfat')
     expect(id('сир кисломолочний 5%')).toBe('cottage-cheese')
@@ -312,12 +334,13 @@ describe('findProduct: fat percentage', () => {
   })
 
   it('gives no match when no row of the family is close to the percentage', () => {
-    expect(id('вершки 10%')).toBeNull() // cream is 19 %
-    expect(id('вершки 15%')).toBeNull()
+    expect(id('вершки 15%')).toBeNull() // the rows are 11.5 % and 19 %
+    expect(id('вершки 25%')).toBeNull()
     expect(id('сметана 30%')).toBeNull()
     expect(id('сметана 25%')).toBeNull()
     expect(id('сир кисломолочний 9%')).toBeNull()
-    expect(id('йогурт 0%')).toBeNull()
+    expect(id('йогурт 6%')).toBeNull()
+    expect(id('майонез 50%')).toBeNull()
     expect(id('масло вершкове 72,5%')).toBeNull()
     expect(id('кефір 3,2%')).toBeNull()
   })
@@ -416,10 +439,19 @@ describe('findProduct: wrong aliases are gone, unavailable products stay unmatch
 
   it('does not guess for products the table does not have', () => {
     for (const n of [
-      'маскарпоне', 'сулугуні', 'агар-агар', 'крабові палички', 'лимонна кислота', 'опеньки', 'шалот', 'shallot',
-      'mascarpone', 'half and half', 'гуньба', 'сир', 'фарш', 'coriander', 'олія гірчична', 'кокосове борошно',
-      'молоко топлене', 'сироватка', 'білі гриби', 'курка ціла',
+      'маскарпоне', 'лимонна кислота', 'опеньки', 'mascarpone', 'гуньба', 'сир', 'фарш', 'coriander',
+      'кокосове борошно', 'молоко топлене', 'білі гриби', 'курка ціла', 'чорна редька', 'шпроти', 'аджика', 'квас',
     ])
       expect(id(n), n).toBeNull()
+  })
+
+  it('finds the products added later instead of leaving them unmatched', () => {
+    for (const [n, expected] of [
+      ['сулугуні', 'suluguni'], ['агар-агар', 'agar'], ['крабові палички', 'crab-sticks'], ['шалот', 'shallot'],
+      ['shallot', 'shallot'], ['half and half', 'half-and-half'], ['олія гірчична', 'mustard-oil'],
+      ['сироватка', 'whey'], ['окорочка', 'chicken-leg'], ['пекінської капусти', 'napa-cabbage'],
+      ['горбуші', 'pink-salmon'], ['мівіна', 'instant-noodles'], ['кропиву', 'nettle'], ['бурячиння', 'beet-greens'],
+    ])
+      expect(id(n), n).toBe(expected)
   })
 })

@@ -125,6 +125,41 @@
   white-space: nowrap;
 }
 
+.kd-ptable-create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.kd-ptable-create-button,
+.kd-calc-button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-ptable-create-button:hover,
+.kd-calc-button:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-ptable-create-button:focus-visible,
+.kd-calc-button:focus-visible,
+.kd-calc-remove:focus-visible,
+.kd-products-tab:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
 /* The same table as a window over the editor: an ingredient is chosen from it */
 .kd-ppick-veil {
   position: fixed;
@@ -242,3 +277,257 @@
     scroll-snap-align: start;
   }
 }
+
+/* The "Products" screen: three pages under one tab */
+.kd-products {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+}
+
+.kd-products-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kd-products-tab {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-products-tab[aria-selected='true'] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+}
+
+.kd-products-hint {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+/* The calorie calculator */
+.kd-calc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kd-calc-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kd-calc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 44px;
+  align-items: end;
+  gap: 0 12px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--kd-border);
+}
+
+.kd-calc-name {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-weight: 700;
+}
+
+.kd-calc-kcal {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.kd-calc-why {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--kd-text-muted);
+}
+
+.kd-calc-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-text);
+  background-color: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--kd-border);
+  border-radius: 0;
+}
+
+.kd-calc-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--kd-accent);
+}
+
+.kd-calc-input option {
+  color: var(--kd-text);
+  background: var(--kd-surface);
+}
+
+.kd-calc-remove {
+  width: 44px;
+  height: 44px;
+  font: inherit;
+  color: var(--kd-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.kd-calc-remove:hover {
+  color: var(--kd-danger);
+  background: var(--kd-surface-2);
+}
+
+.kd-calc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.kd-calc-button-primary {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+}
+
+.kd-calc-button-primary:hover {
+  background: var(--kd-accent);
+  filter: brightness(1.08);
+}
+
+.kd-calc-extra {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  max-width: 420px;
+}
+
+.kd-calc-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kd-calc-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-calc-result {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--kd-surface-2);
+  border-left: 4px solid var(--kd-accent);
+  border-radius: var(--kd-radius-m);
+}
+
+.kd-calc-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 2px 0;
+}
+
+.kd-calc-line dt {
+  min-width: 9.5em;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-calc-line dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0;
+}
+
+.kd-calc-total {
+  font-weight: 700;
+}
+
+.kd-calc-macros {
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+@media (min-width: 600px) {
+  .kd-calc-row {
+    grid-template-columns: minmax(0, 1fr) 96px 140px 44px;
+  }
+
+  .kd-calc-name {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* An ingredient that is not in the product list: the editor asks to settle it */
+.kd-row-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 2px 0 4px;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-row-unknown {
+  color: var(--kd-danger);
+  font-weight: 700;
+}
+
+.kd-row-fix {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-row-fix:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-row-fix:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-row-form {
+  grid-column: 1 / -1;
+}
+
