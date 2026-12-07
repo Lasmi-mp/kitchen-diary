@@ -8,8 +8,9 @@ import {
 import { useCustomProducts } from './custom-products'
 import './product-table.css'
 
+const ALL = 'all'
 const MINE = 'mine'
-type Shelf = ProductGroup | typeof MINE
+type Shelf = ProductGroup | typeof ALL | typeof MINE
 
 /** How many products a search shows: more than fits a screen means "type one more letter". */
 const SEARCH_LIMIT = 60
@@ -36,16 +37,18 @@ export function ProductTable({
   const custom = useCustomProducts()
   const searchId = useId()
   const [query, setQuery] = useState(initialQuery)
-  const [shelf, setShelf] = useState<Shelf>(PRODUCT_GROUPS[0])
+  const [shelf, setShelf] = useState<Shelf>(ALL)
 
-  const shelves: Shelf[] = custom.length > 0 ? [MINE, ...PRODUCT_GROUPS] : [...PRODUCT_GROUPS]
-  // The user's last own product was removed while its shelf was open: fall back to the first one.
-  const current = shelves.includes(shelf) ? shelf : PRODUCT_GROUPS[0]
+  // «Усі» comes first and is open at the start: the whole table, not one shelf of it.
+  const shelves: Shelf[] = custom.length > 0 ? [ALL, MINE, ...PRODUCT_GROUPS] : [ALL, ...PRODUCT_GROUPS]
+  // The user's last own product was removed while its shelf was open: fall back to the whole table.
+  const current = shelves.includes(shelf) ? shelf : ALL
   const searching = query.trim() !== ''
   const shown: AnyProduct[] = useMemo(() => {
     if (searching) return suggestProducts(query, lang, SEARCH_LIMIT, custom)
     const collator = new Intl.Collator(locale)
     const byName = (a: AnyProduct, b: AnyProduct) => collator.compare(displayName(a, lang), displayName(b, lang))
+    if (current === ALL) return [...custom, ...PRODUCTS].sort(byName)
     if (current === MINE) return [...custom].sort(byName)
     return PRODUCTS.filter((product) => groupOf(product.id) === current).sort(byName)
   }, [searching, query, lang, locale, custom, current])

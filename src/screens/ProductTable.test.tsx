@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ProductTable } from './ProductTable'
 import { ProductPicker } from './ProductPicker'
+import { PRODUCTS } from '../data/nutrition'
 import { setLang } from '../i18n'
 
 beforeEach(() => {
@@ -10,9 +11,12 @@ beforeEach(() => {
 })
 
 describe('ProductTable', () => {
-  it('opens on the first shelf with calories and macros per 100 g', () => {
+  it('opens on the whole table and narrows to a shelf', () => {
     render(<ProductTable />)
-    expect(screen.getByRole('button', { name: 'Овочі' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Усі' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('listitem')).toHaveLength(PRODUCTS.length)
+    expect(screen.getByText('яловичина')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Овочі' }))
     const carrot = screen.getByText('морква').closest('li')!
     expect(within(carrot).getByText('41 ккал')).toBeInTheDocument()
     expect(within(carrot).getByText(/^Б 0,9 · Ж 0,2 · В 9,6$/)).toBeInTheDocument()

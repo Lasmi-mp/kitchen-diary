@@ -64,6 +64,7 @@ export const NUTRITION_STRINGS = {
   'products.pickFor': ['Choose ingredient {n} from the list', 'Вибрати інгредієнт {n} зі списку'],
   'products.pick.title': ['Choose a product', 'Виберіть продукт'],
   'products.pick.close': ['Close the list', 'Закрити список'],
+  'products.group.all': ['All', 'Усі'],
   'products.group.mine': ['My own', 'Мої'],
   'products.group.vegetables': ['Vegetables', 'Овочі'],
   'products.group.fruit': ['Fruit and berries', 'Фрукти та ягоди'],
