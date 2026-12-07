@@ -146,9 +146,25 @@ export const BACKUP_STRINGS = {
   'import.open': ['Open the recipe', 'Відкрити рецепт'],
   'import.error': ['The recipe was not saved. {reason}', 'Рецепт не збережено. {reason}'],
 
-  'shared.unavailable': [
-    'Links to recipes are not available yet. Ask for the recipe as a .kdiary file and open it here.',
-    'Посилання на рецепти поки не працюють. Попросіть рецепт файлом .kdiary і відкрийте його тут.',
+  'shared.notLink': [
+    'This address holds no recipe. Links from earlier versions of the app did not carry one: ask for a new link, or for the recipe as a .kdiary file, and open it here.',
+    'За цією адресою рецепта немає. Посилання з ранніх версій застосунку його не містили: попросіть нове посилання або рецепт файлом .kdiary і відкрийте його тут.',
+  ],
+  'shared.corrupt': [
+    'This link is damaged or cut short: perhaps not all of it was copied. Ask for the link again, or for the recipe as a .kdiary file.',
+    'Посилання пошкоджене або обрізане: можливо, його скопіювали не повністю. Попросіть посилання ще раз або рецепт файлом .kdiary.',
+  ],
+  'shared.newer': [
+    'This link was made by a newer version of Kitchen Diary. The app updates itself: try again a little later, or ask for the recipe as a .kdiary file.',
+    'Це посилання зроблене новішою версією Kitchen Diary. Застосунок оновлюється сам: спробуйте трохи згодом або попросіть рецепт файлом .kdiary.',
+  ],
+  'shared.tooBig': [
+    'This link is longer than any recipe link. Ask for the recipe as a .kdiary file.',
+    'Це посилання довше за будь-яке посилання на рецепт. Попросіть рецепт файлом .kdiary.',
+  ],
+  'shared.noPhotos': [
+    'This recipe came in a link: photos do not travel in links. Ask for the file if you want them.',
+    'Цей рецепт прийшов посиланням: фото в посиланнях не передаються. Попросіть файл, якщо вони потрібні.',
   ],
   'shared.openFile': ['Open a recipe file', 'Відкрити файл рецепта'],
 } as const satisfies Record<string, readonly [en: string, uk: string]>

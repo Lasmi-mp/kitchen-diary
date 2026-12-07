@@ -7,18 +7,21 @@ import {
   describeError,
   handOverFile,
   readShareAuthor,
+  recipeLink,
   recipeText,
   writeShareAuthor,
   type BuiltFile,
   type HandOver,
 } from '../data/backup'
+import { MAX_LINK_LENGTH, type RecipeLink } from '../data/kdiary'
 import './settings.css'
 import './import.css'
 import './share.css'
 
-// "Share" on a recipe (architecture §8.3): as a .kdiary file (share sheet or download) or as
-// plain text (share sheet, else the clipboard, else a text box to copy from). Links are not
-// part of this release. The panel opens under the button, in the page's flow, so it never
+// "Share" on a recipe (architecture §8.3): as a .kdiary file (share sheet or download), as
+// plain text (share sheet, else the clipboard, else a text box to copy from) or as a link that
+// carries the recipe itself, without photos (copied to the clipboard and offered to the share
+// sheet, else a box to copy from; a recipe too long for a link is sent to the file). The panel opens under the button, in the page's flow, so it never
 // sticks out of a narrow screen; focus moves in, Escape closes it and focus goes back.
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
@@ -37,16 +40,19 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
   const [note, setNote] = useState<Note>(null)
   const [ready, setReady] = useState<BuiltFile | null>(null)
   const [manualText, setManualText] = useState<string | null>(null)
+  const [manualLink, setManualLink] = useState<string | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const firstField = useRef<HTMLInputElement>(null)
   const textBox = useRef<HTMLTextAreaElement>(null)
+  const linkBox = useRef<HTMLTextAreaElement>(null)
   const readyButton = useRef<HTMLButtonElement>(null)
   const handing = useRef(false)
   const panelId = useId()
   const titleId = useId()
   const authorId = useId()
   const textId = useId()
+  const linkId = useId()
 
   useEffect(() => {
     if (open) firstField.current?.focus()
@@ -62,10 +68,15 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
     if (manualText !== null) textBox.current?.focus()
   }, [manualText])
 
+  useEffect(() => {
+    if (manualLink !== null) linkBox.current?.focus()
+  }, [manualLink])
+
   const reset = () => {
     setNote(null)
     setReady(null)
     setManualText(null)
+    setManualLink(null)
   }
 
   const close = () => {
@@ -150,6 +161,44 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
     setManualText(text)
   }
 
+  const sendLink = async () => {
+    reset()
+    writeShareAuthor(author)
+    let link: RecipeLink
+    try {
+      link = recipeLink(recipe, author)
+    } catch (error) {
+      setNote({ kind: 'error', text: t('share.link.error', { reason: describeError(error) }) })
+      return
+    }
+    if (!link.ok) {
+      setNote({ kind: 'error', text: t('share.link.tooLong', { n: link.length, max: MAX_LINK_LENGTH }) })
+      return
+    }
+    const { url } = link
+    // The clipboard first: whatever the share sheet does, the link is ready to paste.
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(url)
+      copied = true
+    } catch {
+      // No clipboard (an older browser, a page without permission).
+    }
+    const nav = navigator as ShareNavigator
+    if (typeof nav.share === 'function' && (nav.canShare?.({ title: recipe.title, url }) ?? true)) {
+      try {
+        await nav.share({ title: recipe.title, url })
+        setNote({ kind: 'ok', text: t('share.link.shared') })
+        return
+      } catch (error) {
+        if (errorName(error) === 'AbortError' && !copied) return
+        // Closed or refused: the clipboard (or the box below) still has it.
+      }
+    }
+    if (copied) setNote({ kind: 'ok', text: t('share.link.copied') })
+    else setManualLink(url)
+  }
+
   const canShareFiles = typeof navigator.share === 'function' && typeof (navigator as ShareNavigator).canShare === 'function'
 
   return (
@@ -184,11 +233,8 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
             </button>
           </div>
           <p className="kd-file-muted">{t('share.contains')}</p>
-
-          <section className="kd-share-way" aria-labelledby={`${titleId}-file`}>
-            <h3 id={`${titleId}-file`} className="kd-settings-heading">
-              {t('share.file')}
-            </h3>
+          {/* The name goes with a file and with a link alike. */}
+          <div className="kd-share-way">
             <label className="kd-share-label" htmlFor={authorId}>
               {t('share.author')}
             </label>
@@ -203,6 +249,12 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
               onChange={(event) => setAuthor(event.target.value)}
               onBlur={() => writeShareAuthor(author)}
             />
+          </div>
+
+          <section className="kd-share-way" aria-labelledby={`${titleId}-file`}>
+            <h3 id={`${titleId}-file`} className="kd-settings-heading">
+              {t('share.file')}
+            </h3>
             <div className="kd-choices">
               <button type="button" className="kd-choice kd-choice-primary" disabled={busy} onClick={() => void sendFile()}>
                 {busy ? t('share.file.building') : t('share.file.send')}
@@ -260,6 +312,43 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
                   value={manualText}
                   aria-label={t('share.text.area')}
                   aria-describedby={`${textId}-hint`}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </>
+            )}
+          </section>
+
+          <section className="kd-share-way" aria-labelledby={`${titleId}-link`}>
+            <h3 id={`${titleId}-link`} className="kd-settings-heading">
+              {t('share.link')}
+            </h3>
+            <p className="kd-file-muted" id={`${linkId}-note`}>
+              {t('share.link.note')}
+            </p>
+            <div className="kd-choices">
+              <button
+                type="button"
+                className="kd-choice"
+                aria-describedby={`${linkId}-note`}
+                onClick={() => void sendLink()}
+              >
+                {t('share.link.send')}
+              </button>
+            </div>
+            {manualLink !== null && (
+              <>
+                <p className="kd-file-text" id={`${linkId}-hint`}>
+                  {t('share.link.manual')}
+                </p>
+                <textarea
+                  ref={linkBox}
+                  id={linkId}
+                  className="kd-share-text"
+                  readOnly
+                  rows={4}
+                  value={manualLink}
+                  aria-label={t('share.link.area')}
+                  aria-describedby={`${linkId}-hint`}
                   onFocus={(event) => event.currentTarget.select()}
                 />
               </>

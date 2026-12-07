@@ -166,6 +166,67 @@ function ingredientIn(item: NonNullable<RecipeFileData['ingredients']>[number]) 
   return { ...item, name, amount: null, unit: 'pcs' }
 }
 
+type SharedExtras = { categoryNames: string[]; authorName: string | null }
+
+/**
+ * One recipe JSON, already parsed: schema, sanitised document, normalised record. For a shared
+ * recipe nothing personal of the sharer's is taken. `expectedId` is the id the entry name says.
+ * Never throws; a recipe that cannot be used comes back as a reason.
+ */
+function recipeFromJson(
+  raw: unknown,
+  shared: boolean,
+  expectedId?: string,
+): { recipe: Recipe; shared: SharedExtras } | { reason: string } {
+  const parsed = RecipeFileSchema.safeParse(raw)
+  if (!parsed.success) return { reason: reasonOf(parsed.error) }
+  const data = parsed.data
+  if (expectedId !== undefined && data.id !== expectedId) return { reason: 'file name does not match id' }
+  // The document is sanitised BEFORE normalising so plainText is computed from the clean one.
+  const input: Record<string, unknown> = {
+    ...data,
+    ingredients: data.ingredients?.map(ingredientIn),
+    content: sanitizeDoc(data.content),
+    dirty: false,
+    purged: false,
+  }
+  if (data.source) {
+    // A kind this version does not know (a newer writer) must not make a foreign recipe "own".
+    const kind = data.source.kind === 'own' || data.source.kind === 'imported' ? data.source.kind : 'imported'
+    input.source = { ...data.source, kind }
+  }
+  if (shared) {
+    // Whatever a shared file says, nothing personal of the sharer's is taken from it.
+    for (const key of ['categoryIds', 'favorite', 'difficulty', 'taste', 'source', 'deleted', 'created', 'updated']) delete input[key]
+  }
+  const recipe = normalizeRecipe(input)
+  if (!recipe) return { reason: 'invalid' }
+  return {
+    recipe,
+    shared: {
+      categoryNames: [...new Set((data.categoryNames ?? []).map((n) => n.trim()).filter(Boolean))],
+      authorName: data.authorName?.trim() || null,
+    },
+  }
+}
+
+/**
+ * A shared recipe that came as raw JSON text rather than inside a file (a recipe link,
+ * link.ts): the same parsing, schema, sanitising and privacy rules as `recipes/{id}.json` of a
+ * shared `.kdiary`. Throws KdiaryError('corrupt') for anything unusable.
+ */
+export function readSharedRecipeJson(bytes: Uint8Array): { recipe: Recipe; shared: SharedExtras } {
+  let raw: unknown
+  try {
+    raw = parseJson(bytes)
+  } catch {
+    throw new KdiaryError('corrupt', 'not JSON')
+  }
+  const read = recipeFromJson(raw, true)
+  if ('reason' in read) throw new KdiaryError('corrupt', `the recipe is unreadable: ${read.reason}`)
+  return read
+}
+
 // --- the reader ------------------------------------------------------------------
 
 /**
@@ -256,45 +317,13 @@ export function readKdiary(bytes: Uint8Array, limits: Partial<KdiaryLimits> = {}
       skip('not JSON')
       continue
     }
-    const parsed = RecipeFileSchema.safeParse(raw)
-    if (!parsed.success) {
-      skip(reasonOf(parsed.error))
+    const read = recipeFromJson(raw, shared, id)
+    if ('reason' in read) {
+      skip(read.reason)
       continue
     }
-    const data = parsed.data
-    if (data.id !== id) {
-      skip('file name does not match id')
-      continue
-    }
-    // The document is sanitised BEFORE normalising so plainText is computed from the clean one.
-    const input: Record<string, unknown> = {
-      ...data,
-      ingredients: data.ingredients?.map(ingredientIn),
-      content: sanitizeDoc(data.content),
-      dirty: false,
-      purged: false,
-    }
-    if (data.source) {
-      // A kind this version does not know (a newer writer) must not make a foreign recipe "own".
-      const kind = data.source.kind === 'own' || data.source.kind === 'imported' ? data.source.kind : 'imported'
-      input.source = { ...data.source, kind }
-    }
-    if (shared) {
-      // Whatever a shared file says, nothing personal of the sharer's is taken from it.
-      for (const key of ['categoryIds', 'favorite', 'difficulty', 'taste', 'source', 'deleted', 'created', 'updated']) delete input[key]
-    }
-    const recipe = normalizeRecipe(input)
-    if (!recipe) {
-      skip('invalid')
-      continue
-    }
-    recipes.push(recipe)
-    if (shared) {
-      extras.set(recipe.id, {
-        categoryNames: [...new Set((data.categoryNames ?? []).map((n) => n.trim()).filter(Boolean))],
-        authorName: data.authorName?.trim() || null,
-      })
-    }
+    recipes.push(read.recipe)
+    if (shared) extras.set(read.recipe.id, read.shared)
   }
   if (shared && recipes.length === 0) throw new KdiaryError('corrupt', `the recipe is unreadable: ${skipped[0]?.reason ?? ''}`)
 

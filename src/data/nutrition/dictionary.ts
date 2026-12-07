@@ -220,6 +220,7 @@ const COOKED_SIBLING: Readonly<Record<string, string>> = {
   'red-beans': 'canned-red-beans', 'white-beans': 'canned-white-beans', 'black-beans': 'canned-black-beans',
   chickpeas: 'canned-chickpeas',
   potato: 'potato-boiled', shrimp: 'cooked-shrimp', mussels: 'mussels-cooked',
+  'parboiled-rice': 'parboiled-rice-cooked',
 }
 /**
  * Products whose weight grows 2–3 times in cooking: «варена сочевиця» must not be priced as dry
@@ -232,6 +233,8 @@ const DRY_WEIGHT = new Set<string>([
   'split-peas', 'soybeans', 'mung-beans', 'black-beans', 'pinto-beans', 'dried-mushrooms',
   'glutinous-rice', 'wheat-groats', 'amaranth', 'barley', 'rye-grain', 'green-buckwheat', 'wholewheat-pasta',
   'glass-noodles', 'instant-noodles', 'fava-beans', 'black-eyed-peas', 'adzuki', 'soy-chunks',
+  'parboiled-rice', 'instant-oats', 'corn-pasta', 'spinach-pasta', 'somen', 'wood-ear', 'lima-beans',
+  'instant-rice', 'teff', 'kamut', 'vegetable-pasta',
 ])
 
 /** Fat per 100 g of rows that differ only by fat: the rows of one family are alternatives. */

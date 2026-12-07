@@ -133,8 +133,10 @@
 
 /* Phone: bottom bar */
 @media (max-width: 599px) {
+  /* Scroll reserve: fixed bar (60px tab + 1px border) + 16px gap + 60px round button
+     + 4px for its tilt + 12px air, so the last line can always clear the button */
   .kd-shell {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    padding-bottom: calc(153px + env(safe-area-inset-bottom));
   }
 
   .kd-nav {

@@ -14,12 +14,17 @@ export type Route =
   | { name: 'fridge' }
   /** Opening a shared recipe from a .kdiary file. */
   | { name: 'import' }
+  /** A recipe link: `id` is the data after `#/s/` (`v1.…`, the recipe itself; see kdiary/link.ts),
+      or an old-style id, which the screen explains. */
   | { name: 'shared'; id: string };
 
 const LIST: Route = { name: 'list' };
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 /** A list state in the hash is short (see list-state.ts caps); anything far longer is not ours. */
 const MAX_QUERY = 4000;
+/** The data of a recipe link: base64url, a version prefix with a dot. Longer than any link the
+    reader takes (kdiary/link.ts MAX_LINK_DATA), so a too-long one still reaches its explanation. */
+const LINK_DATA = /^[A-Za-z0-9_.-]{1,20000}$/;
 
 /** Parses the raw (not decoded) hash; anything unrecognised is the list. */
 export function parseRoute(hash: string): Route {
@@ -43,7 +48,7 @@ export function parseRoute(hash: string): Route {
   } else if (head === 'recipe' && ID.test(id)) {
     if (parts.length === 2) return { name: 'recipe', id };
     if (parts.length === 3 && tail === 'edit') return { name: 'edit', id };
-  } else if (head === 's' && parts.length === 2 && ID.test(id)) {
+  } else if (head === 's' && parts.length === 2 && LINK_DATA.test(id)) {
     return { name: 'shared', id };
   }
   return { name: 'list' };

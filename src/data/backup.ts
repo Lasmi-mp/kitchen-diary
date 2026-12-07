@@ -8,6 +8,7 @@ import {
   IMAGE_MIMES,
   KdiaryError,
   backupFileName,
+  buildRecipeLink,
   exportBackup,
   exportRecipe,
   planBackupRestore,
@@ -18,6 +19,7 @@ import {
   type ExportImage,
   type ParsedFile,
   type ParsedImage,
+  type RecipeLink,
   type RestorePlan,
   type RestoreStrategy,
   type SkippedItem,
@@ -495,6 +497,17 @@ export async function buildRecipeFile(recipe: Recipe, authorName: string, now: n
     appVersion: APP_VERSION,
   })
   return { bytes, name: recipeFileName(recipe.title) }
+}
+
+/** One recipe as a link that carries the recipe itself (no pictures): its categories by name,
+    the name the person chose. `base` is the app's address; by default the page's own. */
+export function recipeLink(recipe: Recipe, authorName: string, base: string = window.location.href): RecipeLink {
+  return buildRecipeLink({
+    recipe,
+    categoryNames: recipe.categoryIds.map(categoryName).filter(Boolean),
+    authorName: authorName.trim().slice(0, AUTHOR_MAX) || undefined,
+    base,
+  })
 }
 
 function minutesText(minutes: number): string {

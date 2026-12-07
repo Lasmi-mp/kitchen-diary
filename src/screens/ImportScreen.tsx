@@ -19,6 +19,7 @@ import './recipe.css'
 //
 // Only the picker for now: opening a file straight from a messenger or file manager needs a
 // file handler / share target in the PWA manifest, which is not part of this release.
+// A recipe link (`#/s/…`, SharedScreen) comes here with its recipe already read: `initial`.
 
 type Step =
   | { name: 'pick' }
@@ -30,10 +31,10 @@ type Step =
 
 const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-export function ImportScreen() {
+export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: string } = {}) {
   useLang()
   const [step, setStep] = useState<Step>(() => {
-    const pending = peekPendingImport()
+    const pending = initial ?? peekPendingImport()
     return pending ? { name: 'preview', parsed: pending } : { name: 'pick' }
   })
   useEffect(() => setPendingImport(null), [])
@@ -142,6 +143,7 @@ export function ImportScreen() {
           {error}
         </p>
       )}
+      {parsed && note && parsed === initial && <p className="kd-file-muted">{note}</p>}
       {parsed && (
         <SharedPreview
           parsed={parsed}

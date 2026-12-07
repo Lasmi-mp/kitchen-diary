@@ -31,4 +31,17 @@ export {
   type RestorePlan,
   type RestoreStrategy,
 } from './plan'
+export {
+  MAX_LINK_DATA,
+  MAX_LINK_JSON_BYTES,
+  MAX_LINK_LENGTH,
+  LINK_VERSION,
+  RecipeLinkError,
+  buildRecipeLink,
+  decodeRecipeLink,
+  encodeRecipeLink,
+  recipeWithoutImages,
+  type LinkErrorCode,
+  type RecipeLink,
+} from './link'
 export { recipeToText, type RecipeTextLabels, type RecipeTextOptions } from './text'

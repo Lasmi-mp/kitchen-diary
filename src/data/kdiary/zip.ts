@@ -151,6 +151,32 @@ function inflateInto(data: Uint8Array, out: Uint8Array, stopWhenFull: boolean): 
 }
 
 /**
+ * A raw deflate stream inflated in chunks, never producing more than `max` bytes: null when the
+ * stream is broken, cut short or would inflate past `max` (a decompression bomb stops there).
+ * Input goes in small pieces: deflate expands at most ~1032:1, so one piece of 512 bytes can
+ * never make fflate allocate more than about half a megabyte before the check sees it.
+ */
+export function inflateBounded(data: Uint8Array, max: number): Uint8Array | null {
+  const piece = 512
+  const out = new Uint8Array(max)
+  let size = 0
+  let ended = false
+  const inflater = new Inflate((chunk, final) => {
+    if (chunk.length > out.length - size) throw new Stop('overflow')
+    out.set(chunk, size)
+    size += chunk.length
+    if (final) ended = true
+  })
+  try {
+    if (data.length === 0) inflater.push(data, true)
+    for (let i = 0; i < data.length; i += piece) inflater.push(data.subarray(i, i + piece), i + piece >= data.length)
+    return ended ? out.slice(0, size) : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * The bytes of one entry, or null when the entry is damaged: a broken deflate stream, a size
  * other than declared, or a CRC mismatch. The caller has already checked `originalSize` against
  * its limits; this never produces more than that.

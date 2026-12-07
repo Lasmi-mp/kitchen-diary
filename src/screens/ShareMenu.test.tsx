@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { strFromU8, unzipSync } from 'fflate'
 import { setLang } from '../i18n'
 import { findRecipe, setLibrary } from '../data/library'
-import { readKdiary } from '../data/kdiary'
+import { MAX_LINK_LENGTH, decodeRecipeLink, readKdiary } from '../data/kdiary'
 import { CATEGORIES, borshch, recipe } from '../data/kdiary/test-kit'
 import { ShareMenu } from './ShareMenu'
 
@@ -20,12 +20,25 @@ function setNavigator(name: 'share' | 'canShare' | 'clipboard', value: unknown) 
   Object.defineProperty(navigator, name, { value, configurable: true })
 }
 
+/** A recipe whose text compresses badly and is far too long for a link. */
+function long() {
+  let x = 11
+  let text = ''
+  for (let i = 0; i < 9000; i++) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff
+    text += 'абвгдежзийклмнопрстуфхцчшщюя abcdefghijklmnopqrstuvwxyz'[x % 55]
+  }
+  return recipe({ id: 'r-long', title: 'Long', content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } })
+}
+
+const linkData = (url: string) => url.slice(url.indexOf('#/s/') + 4)
+
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'Share' }))
 
 beforeEach(() => {
   localStorage.clear()
   act(() => setLang('en'))
-  setLibrary([borshch(), recipe({ id: 'other', title: 'Secret other recipe' })], CATEGORIES)
+  setLibrary([borshch(), recipe({ id: 'other', title: 'Secret other recipe' }), long()], CATEGORIES)
   downloaded = []
   URL.createObjectURL = vi.fn((blob: Blob) => {
     downloaded.push(blob)
@@ -196,4 +209,92 @@ test('a share sheet that fails for another reason is explained', async () => {
   })
   expect(await screen.findByRole('alert')).toHaveTextContent('The file could not be made. Something went wrong (DataError); nothing was changed.')
   expect(downloaded).toHaveLength(0)
+})
+
+test('as a link in English: copied and offered to the share sheet; it carries the recipe without photos, nothing personal', async () => {
+  const writeText = vi.fn(async (_text: string) => {})
+  const share = vi.fn(async () => {})
+  setNavigator('clipboard', { writeText })
+  setNavigator('share', share)
+  render(<ShareMenu recipe={findRecipe('r-borshch')!} />)
+  open()
+  const dialog = screen.getByRole('dialog', { name: 'Share the recipe' })
+  expect(dialog).toHaveTextContent('As a link')
+  expect(dialog).toHaveTextContent('Photos do not travel in a link; to send them, use the file.')
+  fireEvent.change(screen.getByLabelText('Your name for the recipient (optional)'), { target: { value: 'Оля' } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send as a link' }))
+  })
+  expect(await screen.findByText('The link was handed over.')).toBeInTheDocument()
+  const url = writeText.mock.calls[0][0] as string
+  expect(url.startsWith(`${window.location.origin}${window.location.pathname}#/s/v1.`)).toBe(true)
+  expect(url.length).toBeLessThanOrEqual(MAX_LINK_LENGTH)
+  const [data] = share.mock.calls[0] as unknown as [ShareData]
+  expect(data).toEqual({ title: borshch().title, url })
+  const parsed = decodeRecipeLink(linkData(url))
+  expect(parsed.recipes[0].title).toBe(borshch().title)
+  expect(parsed.recipes[0].coverImageId).toBeNull()
+  expect(parsed.images).toEqual([])
+  expect(parsed.shared).toEqual({ categoryNames: ['Супи'], authorName: 'Оля' })
+  expect(localStorage.getItem('kd.shareAuthor')).toBe('Оля')
+})
+
+test('as a link in Ukrainian: copied where there is no share sheet; closing a sheet still leaves it copied', async () => {
+  act(() => setLang('uk'))
+  const writeText = vi.fn(async (_text: string) => {})
+  setNavigator('clipboard', { writeText })
+  render(<ShareMenu recipe={findRecipe('r-borshch')!} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поділитися' }))
+  const dialog = screen.getByRole('dialog', { name: 'Поділитися рецептом' })
+  expect(dialog).toHaveTextContent('Посиланням')
+  expect(dialog).toHaveTextContent('Фото в посиланні не передаються; щоб надіслати їх, скористайтеся файлом.')
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Надіслати посиланням' }))
+  })
+  expect(await screen.findByText('Посилання скопійовано: вставте в повідомлення.')).toBeInTheDocument()
+  expect(writeText.mock.calls[0][0]).toContain('#/s/v1.')
+
+  setNavigator('share', vi.fn(async () => Promise.reject(new DOMException('closed', 'AbortError'))))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Надіслати посиланням' }))
+  })
+  expect(await screen.findByText('Посилання скопійовано: вставте в повідомлення.')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('as a link without share sheet or clipboard: a box with the link selected', async () => {
+  setNavigator('clipboard', { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) })
+  render(<ShareMenu recipe={findRecipe('r-borshch')!} />)
+  open()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send as a link' }))
+  })
+  const box = (await screen.findByRole('textbox', { name: 'Recipe link' })) as HTMLTextAreaElement
+  expect(box).toHaveAttribute('readonly')
+  expect(box.value).toContain('#/s/v1.')
+  expect(box).toHaveFocus()
+})
+
+test('a recipe too long for a link makes none and points to the file, in both languages', async () => {
+  const writeText = vi.fn(async (_text: string) => {})
+  const share = vi.fn(async () => {})
+  setNavigator('clipboard', { writeText })
+  setNavigator('share', share)
+  render(<ShareMenu recipe={findRecipe('r-long')!} />)
+  open()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send as a link' }))
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent(`This recipe is too long for a link`)
+  expect(screen.getByRole('alert')).toHaveTextContent(`at most ${MAX_LINK_LENGTH} stay whole`)
+  expect(screen.getByRole('alert')).toHaveTextContent('Send it as a file')
+  expect(writeText).not.toHaveBeenCalled()
+  expect(share).not.toHaveBeenCalled()
+
+  act(() => setLang('uk'))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Надіслати посиланням' }))
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Рецепт задовгий для посилання')
+  expect(screen.getByRole('alert')).toHaveTextContent('Надішліть його файлом')
 })

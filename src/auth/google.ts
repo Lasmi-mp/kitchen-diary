@@ -187,7 +187,9 @@ function depart(clientId: string, env: GoogleEnv, silent: boolean, hint: string 
   // Without the saved state the answer could not be checked on return: do not go at all.
   if (!writeJson(env.session, GOOGLE_PENDING_KEY, pending)) return false
   drop(env.session, GOOGLE_NOTICE_KEY)
-  env.leave(authUrl(clientId, env, pending, hint), silent)
+  // Always without a history entry: otherwise "back" after signing in lands on Google's address,
+  // which only bounces forward into the app again.
+  env.leave(authUrl(clientId, env, pending, hint), true)
   return true
 }
 

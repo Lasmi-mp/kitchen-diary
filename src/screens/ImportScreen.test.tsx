@@ -147,9 +147,9 @@ test('in Ukrainian', async () => {
   expect(screen.getByRole('checkbox', { name: 'Створити ці категорії: Нова категорія' })).toBeChecked()
 })
 
-test('a recipe link (#/s/…) loads nothing and points to opening the file instead', () => {
+test('an old-style address (#/s/abc) loads nothing and points to opening the file instead', () => {
   render(<SharedScreen id="abc" />)
-  expect(screen.getByText(/Links to recipes are not available yet/)).toBeInTheDocument()
+  expect(screen.getByText(/This address holds no recipe/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Open a recipe file' })).toHaveAttribute('href', '#/import')
 })
 

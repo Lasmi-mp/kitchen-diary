@@ -1,5 +1,5 @@
 // Interface texts of one feature: [English, Ukrainian]. Merged into STRINGS in ../strings.ts.
-// "Share" on a recipe: as a .kdiary file or as plain text.
+// "Share" on a recipe: as a .kdiary file, as plain text or as a link that carries the recipe.
 export const SHARE_STRINGS = {
   'share.button': ['Share', 'Поділитися'],
   'share.title': ['Share the recipe', 'Поділитися рецептом'],
@@ -24,4 +24,19 @@ export const SHARE_STRINGS = {
   'share.text.copied': ['Copied: paste it into a message.', 'Скопійовано: вставте в повідомлення.'],
   'share.text.manual': ['Select the text below and copy it.', 'Виділіть текст нижче й скопіюйте.'],
   'share.text.area': ['Recipe text', 'Текст рецепта'],
+  'share.link': ['As a link', 'Посиланням'],
+  'share.link.note': [
+    'The recipe travels inside the link itself: no cloud, no account, nothing about you but the name above. Photos do not travel in a link; to send them, use the file.',
+    'Рецепт їде всередині самого посилання: без хмари й акаунта, нічого про вас, крім імені вище. Фото в посиланні не передаються; щоб надіслати їх, скористайтеся файлом.',
+  ],
+  'share.link.send': ['Send as a link', 'Надіслати посиланням'],
+  'share.link.copied': ['Link copied: paste it into a message.', 'Посилання скопійовано: вставте в повідомлення.'],
+  'share.link.shared': ['The link was handed over.', 'Посилання передано.'],
+  'share.link.manual': ['Select the link below and copy it.', 'Виділіть посилання нижче й скопіюйте.'],
+  'share.link.area': ['Recipe link', 'Посилання на рецепт'],
+  'share.link.tooLong': [
+    'This recipe is too long for a link ({n} characters, at most {max} stay whole in messengers). Send it as a file: a file has no such limit and carries the photos too.',
+    'Рецепт задовгий для посилання ({n} символів, а в месенджерах цілими лишаються щонайбільше {max}). Надішліть його файлом: у файла такого обмеження немає, і фото він теж передає.',
+  ],
+  'share.link.error': ['The link could not be made. {reason}', 'Посилання не вдалося зробити. {reason}'],
 } as const satisfies Record<string, readonly [en: string, uk: string]>

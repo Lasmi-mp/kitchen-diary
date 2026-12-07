@@ -102,7 +102,8 @@ describe('leaving for Google', () => {
     void auth.signIn()
     expect(t.left).toHaveLength(1)
     const { url, replace } = t.left[0]
-    expect(replace).toBe(false)
+    // No history entry: "back" after signing in must not land on Google's address.
+    expect(replace).toBe(true)
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
     const q = url.searchParams
     expect(q.get('client_id')).toBe(CLIENT)

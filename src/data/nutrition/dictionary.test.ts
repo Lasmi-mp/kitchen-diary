@@ -227,7 +227,7 @@ describe('findProduct: qualifiers in brackets and after a comma', () => {
   it('never falls back to the first word when the qualifier is unknown', () => {
     expect(id('борошно (кокосове)')).toBeNull()
     expect(id('перець (чорний гострий)')).toBeNull()
-    expect(id('молоко (овеча)')).toBeNull()
+    expect(id('молоко (кобиляче)')).toBeNull()
     expect(id('масло (арахісове горіхове)')).toBeNull()
     expect(id('milk, oat')).toBeNull()
     expect(id('sugar, brown')).toBe('brown-sugar')

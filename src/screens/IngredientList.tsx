@@ -10,7 +10,7 @@ import {
   scaleServings,
   type ScaledIngredient,
 } from '../domain/scale'
-import { recipeNutrition } from '../data/nutrition'
+import { capitalize, recipeNutrition } from '../data/nutrition'
 import { useCustomProducts } from './custom-products'
 import { NutritionBlock } from './NutritionBlock'
 
@@ -179,7 +179,7 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
               <li key={item.index} className="kd-ingredient">
                 <label className="kd-ingredient-check">
                   <input type="checkbox" />
-                  <span className="kd-ingredient-name">{item.name}</span>
+                  <span className="kd-ingredient-name">{capitalize(item.name)}</span>
                 </label>
                 {scaling && item.scalable ? (
                   <label className="kd-scale-field">

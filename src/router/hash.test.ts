@@ -8,11 +8,12 @@ test.each<[string, Route]>([
   ['#/recipe/abc/edit', { name: 'edit', id: 'abc' }],
   ['#/new', { name: 'new' }], ['#/categories', { name: 'categories' }], ['#/products', { name: 'products' }],
   ['#/settings', { name: 'settings' }], ['#/trash', { name: 'trash' }], ['#/s/1AbC', { name: 'shared', id: '1AbC' }],
+  ['#/s/v1.' + 'x'.repeat(7000), { name: 'shared', id: 'v1.' + 'x'.repeat(7000) }],
   ['#/fridge', { name: 'fridge' }], ['#/?', { name: 'list' }], ['#/import', { name: 'import' }],
   ['#/?q=%D0%B1%D0%BE%D1%80%D1%89&fav=1', { name: 'list', query: '?q=%D0%B1%D0%BE%D1%80%D1%89&fav=1' }],
 ])('parseRoute(%j)', (hash, route) => expect(parseRoute(hash)).toEqual(route));
 
-test.each(['#/recipe/', '#/recipe/a b', '#/recipe/a/b/c', '#/щось', '#/s/', '#/s/' + 'x'.repeat(81),
+test.each(['#/recipe/', '#/recipe/a b', '#/recipe/a/b/c', '#/щось', '#/s/', '#/s/' + 'x'.repeat(20001), '#/s/a b', '#/s/a%20b', '#/s/v1.x/y',
   '#/recipe/%3Cscript%3E', '#id_token=abc&state=1', '#/trash/x', '#/Trash', '#/fridge/x', '#/import/x', '#/Import', '#/?' + 'x'.repeat(5000)])('сміття %j → список', hash => {
   expect(parseRoute(hash)).toEqual({ name: 'list' });
 });
