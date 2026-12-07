@@ -7,6 +7,8 @@ const isTyping = (target: EventTarget | null): boolean => {
 }
 
 function focusSearch(tries = 10): void {
+  // A retry can fire after the page is gone (a test's environment torn down): nothing to focus.
+  if (typeof document === 'undefined') return
   const field = document.querySelector<HTMLInputElement>('.kd-search-input')
   if (field) {
     field.focus()
