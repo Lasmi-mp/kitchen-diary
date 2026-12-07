@@ -7,7 +7,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      // The new worker takes over at once; the page registers it and reloads itself
+      // (src/pwa/auto-update.ts), so the plugin injects no registration of its own.
+      registerType: 'autoUpdate',
+      injectRegister: false,
       manifest: {
         name: 'Kitchen Diary',
         short_name: 'Kitchen Diary',
@@ -24,6 +27,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Said outright: without the plugin's own registration it does not turn these on itself.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

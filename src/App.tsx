@@ -4,7 +4,6 @@ import { useRoute } from './router/hash'
 import { Shell } from './shell/Shell'
 import { FileDrop } from './shell/FileDrop'
 import { useShortcuts } from './shell/useShortcuts'
-import { UpdatePrompt } from './pwa/UpdatePrompt'
 import { ListScreen } from './screens/ListScreen'
 import { RecipeScreen } from './screens/RecipeScreen'
 import { EditorScreen } from './screens/EditorScreen'
@@ -45,7 +44,6 @@ export default function App() {
         )}
       </Shell>
       <FileDrop onRecipeFile={onRecipeFile} />
-      <UpdatePrompt />
     </>
   )
 }
