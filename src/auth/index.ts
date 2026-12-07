@@ -1,6 +1,7 @@
 import { isLocalDevHost } from '../domain/local-host'
 import { GOOGLE_CLIENT_ID } from '../config'
 import { createDisabledAuth } from './disabled'
+import { createGoogleRedirectAuth, handleGoogleLaunch } from './google'
 import { createEmulatedAuth, EMU_NAME_PATTERN, type KeyValueStore } from './emulated'
 import type { Auth } from './types'
 
@@ -38,13 +39,24 @@ export function createAuth(options: CreateAuthOptions = {}): Auth {
     return options.store === undefined ? createEmulatedAuth(emuName) : createEmulatedAuth(emuName, options.store)
   }
 
-  if (clientId !== null) {
-    // ─── THE ONE PLACE WHERE REAL GOOGLE SIGN-IN WILL BE CHOSEN (stage 7, §19.1) ───
-    // Replace this line with the implementation picked by probe 6a, e.g.
-    // `return createGoogleRedirectAuth(clientId)`. Until then a configured client id still
-    // means "no cloud", so the app stays fully usable locally.
-    return createDisabledAuth()
-  }
+  // Real Google sign-in by page redirect (§19.1, chosen by probe 6a). Without a client id, or
+  // without a browser to redirect, the app is simply local-only.
+  if (clientId !== null && typeof window !== 'undefined') return createGoogleRedirectAuth(clientId)
 
   return createDisabledAuth()
+}
+
+/**
+ * Run once at launch, before the address is read by anything else (§19.2): takes the answer of a
+ * sign-in out of the address, or starts the quiet renewal of an expired one. True: the page is
+ * leaving, render nothing.
+ */
+export async function handleSignInLaunch(loc: LocationLike = globalThis.location): Promise<boolean> {
+  if (GOOGLE_CLIENT_ID === null || !loc || emulatedUserName(loc) !== null) return false
+  try {
+    return await handleGoogleLaunch(GOOGLE_CLIENT_ID)
+  } catch {
+    // Sign-in must never stand between the person and their recipes.
+    return false
+  }
 }

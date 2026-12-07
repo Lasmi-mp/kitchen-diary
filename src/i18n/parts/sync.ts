@@ -60,5 +60,11 @@ export const SYNC_STRINGS = {
     'Тестовий режим: вигаданий акаунт «{name}», хмара зберігається в цьому браузері.',
   ],
   'sync.action.failed': ['That did not work. Nothing is lost; please try again.', 'Не вдалося. Нічого не втрачено; спробуйте ще раз.'],
+  'sync.notice.no-drive': [
+    'Sign-in is not finished: the diary was not allowed to keep its data in your Google Drive. Sign in again and leave that permission ticked. The diary sees only its own hidden folder, never your files.',
+    'Вхід не завершено: зошиту не дозволено зберігати свої дані на вашому Google Диску. Увійдіть ще раз і лишіть цей дозвіл позначеним. Зошит бачить лише власну приховану теку, а не ваші файли.',
+  ],
+  'sync.notice.cancelled': ['Sign-in was cancelled. Your recipes stay on this device.', 'Вхід скасовано. Рецепти лишаються на цьому пристрої.'],
+  'sync.notice.failed': ['Sign-in did not work. Nothing is lost; please try again.', 'Увійти не вдалося. Нічого не втрачено; спробуйте ще раз.'],
   'sync.indicator': ['Sync: {state}', 'Синхронізація: {state}'],
 } as const satisfies Record<string, readonly [en: string, uk: string]>

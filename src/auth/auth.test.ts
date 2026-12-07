@@ -43,10 +43,11 @@ describe('createAuth', () => {
   })
 
   it('never emulates on the live host, even with ?emu=', () => {
-    for (const clientId of [null, 'some-client-id']) {
-      const auth = createAuth({ location: { hostname: 'lasmi-mp.github.io', search: '?emu=anna' }, clientId, store: null })
-      expect(auth.getState().status).toBe('disabled')
-    }
+    const none = createAuth({ location: { hostname: 'lasmi-mp.github.io', search: '?emu=anna' }, clientId: null, store: null })
+    expect(none.getState().status).toBe('disabled')
+    // With a client id the live host gets the real sign-in, never the made-up person.
+    const real = createAuth({ location: { hostname: 'lasmi-mp.github.io', search: '?emu=anna' }, clientId: 'some-client-id', store: null })
+    expect(real.getState()).toEqual({ status: 'signed-out', user: null })
   })
 
   it('emulates on localhost with ?emu=<name>', async () => {
@@ -56,9 +57,9 @@ describe('createAuth', () => {
     expect(auth.getState()).toEqual({ status: 'signed-in', user: { id: 'emu-anna', name: 'anna' } })
   })
 
-  it('a configured client id is still disabled until the real module exists', () => {
+  it('a configured client id means real sign-in: available, nobody signed in yet', () => {
     const auth = createAuth({ location: { hostname: 'localhost', search: '' }, clientId: 'x' })
-    expect(auth.getState().status).toBe('disabled')
+    expect(auth.getState()).toEqual({ status: 'signed-out', user: null })
   })
 })
 

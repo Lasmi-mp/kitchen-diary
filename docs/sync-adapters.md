@@ -49,6 +49,16 @@ lists what is easy to get wrong.
   (architecture §19.4).
 - Return `newStartPageToken` (from the last page) as `cursor`.
 
+### What the Drive adapter adds on top (`src/sync/drive-storage.ts`)
+
+- A full listing is forced once a day even with a valid cursor, in case the folder was emptied
+  in a way the change feed did not report.
+- A same-name twin is deleted only when nobody has written to it for 10 minutes.
+- Every request re-checks that the signed-in person is still the one the call was started for;
+  if not, nothing is sent and `AuthRequiredError` is thrown. The engine drops a token only when
+  the person is still the same.
+- The fileId → name map is read again from localStorage at the start of every `listChanges`.
+
 ### Errors
 
 Map every failure to the typed errors in `storage.ts`:

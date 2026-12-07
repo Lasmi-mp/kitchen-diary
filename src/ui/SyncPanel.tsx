@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { emulatedUserName } from '../auth'
+import { readSignInNotice } from '../auth/google'
 import { t, useLang } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import {
@@ -65,6 +66,8 @@ export function SyncPanel() {
   const auth = useAuthState()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  // Why the last trip to Google did not end in a sign-in (it comes back by reloading the page).
+  const [notice] = useState(readSignInNotice)
   if (!available) return null
 
   // A refused or closed sign-in window, a storage error: say so instead of staying silent.
@@ -99,6 +102,9 @@ export function SyncPanel() {
       )}
       {emuName !== null && <p className="kd-sync-muted">{t('sync.emu.note', { name: emuName })}</p>}
       {text && <p className="kd-sync-text">{text}</p>}
+      {notice && !failed && !signedIn && (
+        <p className="kd-sync-text" role="alert">{t(`sync.notice.${notice}` as StringKey)}</p>
+      )}
       {failed && <p className="kd-sync-text" role="alert">{t('sync.action.failed')}</p>}
       {conflict ? (
         <div className="kd-sync-conflict" role="alert">

@@ -361,3 +361,30 @@ describe('9. stalls', () => {
     expect((await A.sync()).state).toBe('synced')
   })
 })
+
+describe('a rejected token and a person who changed meanwhile', () => {
+  it('does not throw away the token of whoever signed in during the run', async () => {
+    const world = createWorld()
+    const dev = await world.device('phone')
+    await dev.edit('r1', 'Деруни')
+    let rejected = 0
+    let who = 'emu-anna'
+    const engine = createSyncEngine({
+      local: dev.local, storage: world.storage, conflictTitle: (t) => t,
+      auth: {
+        ...dev.auth,
+        getState: () => ({ status: 'signed-in', user: { id: who, name: who } }),
+        tokenRejected: () => void rejected++,
+      },
+    })
+    world.storage.failNext('auth')
+    const delay = world.storage.listChanges.bind(world.storage)
+    world.storage.listChanges = async (c) => {
+      who = 'emu-boris'
+      return delay(c)
+    }
+    const r = await engine.syncNow()
+    expect(r.state).not.toBe('synced')
+    expect(rejected).toBe(0)
+  })
+})

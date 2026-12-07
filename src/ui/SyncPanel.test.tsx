@@ -4,7 +4,7 @@ import { SyncIndicator, SyncPanel } from './SyncPanel'
 import { allRecipes, initLibrary, saveRecipe } from '../data/library'
 import { normalizeRecipe } from '../data/normalize'
 import { setLang } from '../i18n'
-import { isSyncAvailable, startSync, stopSync } from '../sync/app-sync'
+import { getAuthState, isSyncAvailable, startSync, stopSync } from '../sync/app-sync'
 
 const at = (href: string) => new URL(href) as unknown as Location
 
@@ -19,23 +19,37 @@ afterEach(() => {
 })
 
 describe('sync on the real site', () => {
-  it('stays off and shows nothing, whatever the address says', () => {
+  it('offers the real sign-in and never the made-up account, whatever the address says', () => {
     startSync(at('https://example.github.io/kitchen-diary/?emu=anna'))
-    expect(isSyncAvailable()).toBe(false)
-    const view = render(
+    expect(isSyncAvailable()).toBe(true)
+    expect(getAuthState()).toEqual({ status: 'signed-out', user: null })
+    render(
       <>
         <SyncPanel />
         <SyncIndicator href="#/settings" place="head" />
       </>,
     )
-    expect(view.container).toBeEmptyDOMElement()
+    expect(screen.getByText('Only on this device')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+    expect(Object.keys(localStorage).some((key) => key.startsWith('kd.emu.'))).toBe(false)
   })
 
   it('is not fooled by a host that only looks local', () => {
-    startSync(at('https://localhost.example.com/?emu=anna'))
-    expect(isSyncAvailable()).toBe(false)
-    startSync(at('https://localhost@example.com/?emu=anna'))
-    expect(isSyncAvailable()).toBe(false)
+    for (const href of ['https://localhost.example.com/?emu=anna', 'https://localhost@example.com/?emu=anna']) {
+      startSync(at(href))
+      expect(getAuthState()).toEqual({ status: 'signed-out', user: null })
+      expect(Object.keys(localStorage).some((key) => key.startsWith('kd.emu.'))).toBe(false)
+    }
+  })
+
+  it('says why a sign-in without the Drive permission did not count', () => {
+    sessionStorage.setItem('kd.google.notice', JSON.stringify('no-drive'))
+    startSync(at('https://example.github.io/kitchen-diary/'))
+    render(<SyncPanel />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/not allowed to keep its data in your Google Drive/)
+    sessionStorage.clear()
   })
 })
 

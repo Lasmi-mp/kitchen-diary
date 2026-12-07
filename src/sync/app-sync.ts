@@ -1,15 +1,15 @@
 // Wires the sync engine to the running app (architecture §5, §19.1): one auth, one storage, one
 // engine and one scheduler for the page. Screens see only this file's small surface.
 //
-// Today the only storage is the emulated one of `?emu=<name>` on the developer's machine. The
-// real Google sign-in and the Drive adapter are plugged in at the two marked places (stage 7,
-// after probe 6a); nothing else has to change.
+// The storage is the person's Google Drive, or the emulated one of `?emu=<name>` on the
+// developer's machine. Which sign-in is used is decided in `auth/index.ts`.
 import { useEffect, useSyncExternalStore } from 'react'
 import { createAuth, emulatedUserName, type Auth, type AuthState } from '../auth'
 import { getDatabase, onLocalChange, reloadLibrary, useStorageStatus } from '../data/library'
 import { refreshImageUrl } from '../data/image-url'
 import { t } from '../i18n'
 import { createSyncEngine, type SyncEngine, type SyncStatus } from './engine'
+import { createDriveStorage } from './drive-storage'
 import { createIdbLocalStore } from './idb-local'
 import { createPersistentMemoryStorage } from './memory-storage'
 import { createSyncScheduler, type SyncScheduler } from './scheduler'
@@ -38,7 +38,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** The storage of the signed-in person, or null when this build has no cloud to talk to. */
-function createStorage(loc: Location): RemoteStorage | null {
+function createStorage(loc: Location, currentAuth: Auth): RemoteStorage | null {
   const emuName = emulatedUserName(loc)
   if (emuName !== null) {
     try {
@@ -47,9 +47,8 @@ function createStorage(loc: Location): RemoteStorage | null {
       return null
     }
   }
-  // ─── THE ONE PLACE WHERE THE REAL DRIVE ADAPTER WILL BE CREATED (stage 7, §19.1) ───
-  // e.g. `return createDriveStorage(auth)`, written against docs/sync-adapters.md.
-  return null
+  // The person's own Google Drive (the app's hidden folder), written against docs/sync-adapters.md.
+  return createDriveStorage(currentAuth)
 }
 
 /** Called once after the diary is loaded. Safe to call without IndexedDB: sync just stays off. */
@@ -59,7 +58,7 @@ export function startSync(loc: Location = globalThis.location): void {
   startedOn = db
   auth = createAuth({ location: loc })
   authState = auth.getState()
-  const storage = db && authState.status !== 'disabled' ? createStorage(loc) : null
+  const storage = db && authState.status !== 'disabled' ? createStorage(loc, auth) : null
   if (!db || !storage) {
     emit()
     return
@@ -113,6 +112,7 @@ export function stopSync(): void {
   engine?.dispose()
   scheduler = null
   engine = null
+  ;(auth as { dispose?: () => void } | null)?.dispose?.()
   auth = null
   startedOn = null
   status = LOCAL_ONLY

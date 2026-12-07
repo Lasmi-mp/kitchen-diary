@@ -738,7 +738,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     } catch (err) {
       r.error = err
       r.state = errorState(err)
-      if (err instanceof AuthRequiredError) {
+      // Only the token of the person this run was for: if somebody else signed in meanwhile
+      // (another tab), their fresh token must not be thrown away.
+      if (err instanceof AuthRequiredError && auth.getState().user?.id === userId) {
         try {
           auth.tokenRejected()
         } catch {

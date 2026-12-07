@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { handleSignInLaunch } from './auth'
 import { initLibrary } from './data/library'
 import { initLang } from './i18n'
 import { initTheme } from './theme/apply'
@@ -29,11 +30,16 @@ function Root() {
   )
 }
 
-void initLibrary().then(() => {
-  startSync()
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <Root />
-    </StrictMode>,
-  )
+// A sign-in comes back through the address; that is settled before anything reads the address.
+// When the page is leaving for Google's half-second renewal, there is nothing to draw.
+void handleSignInLaunch().then((leaving) => {
+  if (leaving) return
+  void initLibrary().then(() => {
+    startSync()
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <Root />
+      </StrictMode>,
+    )
+  })
 })
