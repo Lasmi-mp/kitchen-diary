@@ -1,0 +1,244 @@
+/* The product table: a search, shelves and rows with calories per 100 g */
+.kd-ptable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kd-ptable-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text-muted);
+}
+
+.kd-ptable-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--kd-text);
+  background-color: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--kd-border);
+  border-radius: 0;
+}
+
+.kd-ptable-search:focus-visible {
+  outline: none;
+  border-bottom-color: var(--kd-accent);
+}
+
+.kd-ptable-shelves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kd-ptable-shelf {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+}
+
+.kd-ptable-shelf[aria-pressed='true'] {
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-color: var(--kd-accent);
+}
+
+.kd-ptable-shelf:focus-visible,
+.kd-ptable-pick:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-ptable-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-ptable-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kd-ptable-item {
+  border-bottom: 1px solid var(--kd-border);
+}
+
+.kd-ptable-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  font: inherit;
+  color: var(--kd-text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.kd-ptable-pick {
+  cursor: pointer;
+}
+
+.kd-ptable-pick:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-ptable-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.kd-ptable-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 0.875rem;
+}
+
+.kd-ptable-kcal {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kd-ptable-macros {
+  color: var(--kd-text-muted);
+  white-space: nowrap;
+}
+
+/* The same table as a window over the editor: an ingredient is chosen from it */
+.kd-ppick-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--kd-text) 45%, transparent);
+  overflow-y: auto;
+}
+
+.kd-ppick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  padding: 16px;
+  color: var(--kd-text);
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  box-shadow: var(--kd-shadow);
+}
+
+.kd-ppick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kd-ppick-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.kd-ppick-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font: inherit;
+  font-size: 1.5rem;
+  color: var(--kd-text);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.kd-ppick-close:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-ppick-close:focus-visible,
+.kd-row-pick:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+/* The button next to an ingredient's name in the editor */
+.kd-row-name {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kd-row-name > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-row-pick {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-text);
+  background: transparent;
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-l);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kd-row-pick:hover {
+  background: var(--kd-surface-2);
+}
+
+/* Phone: the shelves are one strip that scrolls sideways, so the products start on the first screen */
+@media (max-width: 599px) {
+  .kd-ptable-shelves {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scroll-snap-type: x proximity;
+  }
+
+  /* Name on one line, numbers under it: every row looks the same */
+  .kd-ptable-name {
+    flex: 1 1 100%;
+  }
+
+  .kd-ptable-shelf {
+    flex: none;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}

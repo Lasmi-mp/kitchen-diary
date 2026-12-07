@@ -12,6 +12,7 @@ import { EMOJI } from '../editor/emoji'
 import { NO_CATEGORY, emptyListState, encodeListState } from '../domain/list-state'
 import { useCustomProducts, removeCustomProduct } from './custom-products'
 import { CustomProductForm } from './CustomProductForm'
+import { ProductTable } from './ProductTable'
 import './categories.css'
 
 /** The address of the list showing one category (or NO_CATEGORY). */
@@ -388,6 +389,13 @@ export function CategoriesScreen() {
       </section>
 
       <ProductsSection />
+      <section className="kd-cat-products" aria-labelledby="kd-ptable-title">
+        <h2 className="kd-cat-subtitle" id="kd-ptable-title">
+          {t('products.table.title')}
+        </h2>
+        <p className="kd-cat-hint">{t('products.table.intro')}</p>
+        <ProductTable />
+      </section>
     </div>
   )
 }

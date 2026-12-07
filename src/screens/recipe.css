@@ -120,6 +120,17 @@
   text-decoration: line-through;
 }
 
+/* Calories of one ingredient: a narrow column on the right, in the plain text font */
+.kd-ingredient-kcal {
+  flex: none;
+  min-width: 5.5em;
+  font-family: var(--kd-font-body);
+  font-size: 0.8125rem;
+  color: var(--kd-text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
 .kd-ingredient-group {
   margin: 0;
   min-height: 36px;

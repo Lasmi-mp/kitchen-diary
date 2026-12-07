@@ -31,6 +31,7 @@ import { displayName, suggestProducts } from '../data/nutrition'
 import { navigate, routeToHash } from '../router/hash'
 import { RatingInput } from '../ui/Rating'
 import { SuggestInput } from '../ui/SuggestInput'
+import { ProductPicker } from './ProductPicker'
 import { CategoryPicker } from './CategoryPicker'
 import { CoverPicker } from './CoverPicker'
 import { TagsField } from './TagsField'
@@ -221,6 +222,14 @@ export function EditorScreen({ id }: { id?: string }) {
   const [offer, setOffer] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  // The ingredient row (by its key) the product list is open for.
+  const [picking, setPicking] = useState<number | null>(null)
+  const pickButtons = useRef(new Map<number, HTMLButtonElement>())
+  const closePicker = () => {
+    const key = picking
+    setPicking(null)
+    if (key !== null) pickButtons.current.get(key)?.focus()
+  }
   const offerRef = useRef<HTMLElement>(null)
   const baseUpdated = useRef(original?.updated ?? null)
   const nextKey = useRef(Math.max(...form.rows.map((row) => row.key)) + 1)
@@ -593,6 +602,19 @@ export function EditorScreen({ id }: { id?: string }) {
                   aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
                   maxLength={80}
                 />
+                <button
+                  type="button"
+                  className="kd-row-pick"
+                  ref={(node) => {
+                    if (node) pickButtons.current.set(row.key, node)
+                    else pickButtons.current.delete(row.key)
+                  }}
+                  aria-haspopup="dialog"
+                  aria-label={t('products.pickFor', { n: index + 1 })}
+                  onClick={() => setPicking(row.key)}
+                >
+                  {t('products.pick')}
+                </button>
               </div>
               <input
                 className="kd-input kd-row-amount"
@@ -630,6 +652,15 @@ export function EditorScreen({ id }: { id?: string }) {
         <button type="button" className="kd-add" onClick={addRow}>
           + {t('editor.ingredient.add')}
         </button>
+        {picking !== null && (
+          <ProductPicker
+            onPick={(name) => {
+              patchRow(picking, { name })
+              closePicker()
+            }}
+            onClose={closePicker}
+          />
+        )}
       </fieldset>
 
       <div className="kd-field">

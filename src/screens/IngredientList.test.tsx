@@ -40,6 +40,22 @@ describe('parseAmount', () => {
 })
 
 describe('IngredientList', () => {
+  it('shows the calories of every ingredient that could be weighed and scales them', () => {
+    const view = show()
+    const rows = [...view.container.querySelectorAll('.kd-ingredient')]
+    const kcal = (row: Element) => row.querySelector('.kd-ingredient-kcal')?.textContent ?? ''
+    const egg = rows.find((row) => row.textContent?.includes('Egg'))!
+    const salt = rows.find((row) => row.textContent?.includes('Salt'))!
+    expect(kcal(egg)).toMatch(/^(≈ )?\d+ kcal$/)
+    expect(kcal(salt)).toBe('')
+    const before = Number(kcal(egg).replace(/\D/g, ''))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recalculate' }))
+    fireEvent.change(screen.getByLabelText('Amount: Egg'), { target: { value: '4' } })
+    const after = Number(kcal(egg).replace(/\D/g, ''))
+    expect(Math.abs(after - before * 2)).toBeLessThanOrEqual(1)
+  })
+
   it('shows the recipe as written until recalculation is switched on', () => {
     show()
     expect(screen.getByText('500 g')).toBeInTheDocument()

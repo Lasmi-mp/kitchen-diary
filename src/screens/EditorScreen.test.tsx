@@ -258,6 +258,24 @@ describe('ingredient names', () => {
     expect(field).toHaveValue(first.textContent)
   })
 
+  test('an ingredient is chosen from the product list', () => {
+    render(<EditorScreen />)
+    const open = screen.getByRole('button', { name: 'Choose ingredient 1 from the list' })
+    fireEvent.click(open)
+    const dialog = screen.getByRole('dialog', { name: 'Choose a product' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Legumes' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^lentils/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('lentils')
+    expect(open).toHaveFocus()
+
+    // Closing without a choice leaves the name alone.
+    fireEvent.click(open)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue('lentils')
+  })
+
   test('Ukrainian names in Ukrainian', () => {
     act(() => setLang('uk'))
     render(<EditorScreen />)

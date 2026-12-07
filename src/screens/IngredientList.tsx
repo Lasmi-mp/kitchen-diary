@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { t, useLang } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import type { Ingredient, Recipe } from '../data/library'
@@ -10,6 +10,8 @@ import {
   scaleServings,
   type ScaledIngredient,
 } from '../domain/scale'
+import { recipeNutrition } from '../data/nutrition'
+import { useCustomProducts } from './custom-products'
 import { NutritionBlock } from './NutritionBlock'
 
 const SERVINGS = 'servings'
@@ -50,6 +52,16 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
   const [typing, setTyping] = useState<{ field: number | typeof SERVINGS; text: string } | null>(null)
   // The amount the cook asked for is shown exactly as asked, never rounded to something handier.
   const [anchor, setAnchor] = useState<{ index: number; amount: number } | null>(null)
+
+  // Calories of every ingredient that could be weighed (architecture §17.1), next to its amount.
+  const custom = useCustomProducts()
+  const kcalOf = useMemo(() => {
+    const map = new Map<number, { kcal: number; approx: boolean }>()
+    for (const item of recipeNutrition(recipe.ingredients, recipe.servings, custom).items) {
+      if (item.kcal !== null) map.set(item.index, { kcal: item.kcal, approx: item.approx })
+    }
+    return map
+  }, [recipe.ingredients, recipe.servings, custom])
 
   if (recipe.ingredients.length === 0) return null
 
@@ -100,6 +112,12 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
     return item.shown === null ? '' : formatAmountNumber(item.shown, locale)
   }
   const isRounded = (item: ScaledIngredient) => item.rounded && !isAnchor(item)
+  const kcalText = (item: ScaledIngredient) => {
+    const found = kcalOf.get(item.index)
+    if (!found) return ''
+    const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(found.kcal * (scaling ? factor : 1)))
+    return `${found.approx ? '≈ ' : ''}${t('nutrition.kcal', { n })}`
+  }
 
   return (
     <>
@@ -187,6 +205,7 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
                     {item.shown === null ? unitName(item) : `${shownText(item)} ${unitName(item)}`}
                   </span>
                 )}
+                {kcalOf.size > 0 && <span className="kd-ingredient-kcal">{kcalText(item)}</span>}
               </li>
             ))}
           </ul>
