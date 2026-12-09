@@ -172,22 +172,80 @@ function Block({ node }: { node: DocNode }): ReactNode {
   }
 }
 
+/** A top-level block, with its tick box in cooking mode. */
+function TopBlock({ node, steps }: { node: DocNode; steps: boolean }) {
+  return steps && node.type === 'paragraph' && hasText(node) ? (
+    <Step as="div">
+      <Block node={node} />
+    </Step>
+  ) : (
+    <Block node={node} />
+  )
+}
+
+interface Part {
+  text: DocNode[]
+  figures: DocNode[]
+}
+
+/** A method with pictures falls into parts: some text and the pictures put right after it. The
+    next text after a picture starts the next part. */
+export function partsOf(nodes: readonly DocNode[]): Part[] {
+  const parts: Part[] = []
+  let current: Part = { text: [], figures: [] }
+  for (const node of nodes) {
+    if (node.type === 'image') current.figures.push(node)
+    else {
+      if (current.figures.length > 0) {
+        parts.push(current)
+        current = { text: [], figures: [] }
+      }
+      current.text.push(node)
+    }
+  }
+  if (current.text.length > 0 || current.figures.length > 0) parts.push(current)
+  return parts
+}
+
 /** `steps`: cooking mode, where list items and top-level paragraphs get a tick box. */
 export function RichTextView({ doc, steps = false }: { doc: RichDoc; steps?: boolean }) {
   const clean = useMemo(() => sanitizeDoc(doc), [doc])
+  const nodes = clean.content ?? []
+  // With pictures between the text the method is shown step by step: a label, the text on its
+  // ruled lines, then its pictures on clean paper, and air before the next step.
+  const parts = useMemo(() => (nodes.some((node) => node.type === 'image') ? partsOf(nodes) : null), [nodes])
+  let number = 0
   return (
     <StepsContext.Provider value={steps}>
-      <div className="kd-rt kd-rt-view kd-ruled" data-steps={steps || undefined}>
-        {(clean.content ?? []).map((node, i) =>
-          steps && node.type === 'paragraph' && hasText(node) ? (
-            <Step key={i} as="div">
-              <Block node={node} />
-            </Step>
-          ) : (
-            <Block key={i} node={node} />
-          ),
-        )}
-      </div>
+      {parts ? (
+        <div className="kd-rt kd-rt-view kd-rt-parts" data-steps={steps || undefined}>
+          {parts.map((part, i) => (
+            <section key={i} className="kd-rt-part">
+              {part.text.some(hasText) && <h3 className="kd-rt-part-label">{t('method.part', { n: ++number })}</h3>}
+              {part.text.length > 0 && (
+                <div className="kd-rt-part-text kd-ruled">
+                  {part.text.map((node, j) => (
+                    <TopBlock key={j} node={node} steps={steps} />
+                  ))}
+                </div>
+              )}
+              {part.figures.length > 0 && (
+                <div className="kd-rt-part-figures">
+                  {part.figures.map((node, j) => (
+                    <Figure key={j} node={node} />
+                  ))}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="kd-rt kd-rt-view kd-ruled" data-steps={steps || undefined}>
+          {nodes.map((node, i) => (
+            <TopBlock key={i} node={node} steps={steps} />
+          ))}
+        </div>
+      )}
     </StepsContext.Provider>
   )
 }

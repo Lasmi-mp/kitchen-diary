@@ -449,7 +449,7 @@
   display: none;
 }
 
-.kd-recipe[data-cooking] :is(.kd-ingredients, .kd-rt-view).kd-ruled {
+.kd-recipe[data-cooking] :is(.kd-ingredients, .kd-rt-view, .kd-rt-part-text).kd-ruled {
   line-height: 48px;
   background-image: repeating-linear-gradient(to bottom, transparent 0 47px, var(--kd-border) 47px 48px);
 }

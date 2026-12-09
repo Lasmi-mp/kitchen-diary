@@ -186,6 +186,46 @@
   color: var(--kd-text-muted);
 }
 
+/* A method with pictures, as it is read: step by step. A label, the text on its ruled lines,
+   then the pictures of that step on clean paper; a dashed line and air before the next one. */
+.kd-rt-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.kd-rt-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kd-rt-part + .kd-rt-part {
+  padding-top: 24px;
+  border-top: 2px dashed var(--kd-border);
+}
+
+.kd-rt .kd-rt-part-label {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 1.375rem;
+  line-height: 32px;
+  color: var(--kd-on-accent);
+  background: var(--kd-accent);
+  border-radius: var(--kd-radius-s);
+}
+
+.kd-rt-part-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kd-rt .kd-rt-part-figures .kd-rt-figure {
+  margin: 0;
+}
+
 /* In the editor: a selected picture is outlined; its tools sit under it */
 .kd-rt-figure-host {
   margin: 0;

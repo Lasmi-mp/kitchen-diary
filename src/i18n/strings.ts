@@ -55,6 +55,7 @@ export const STRINGS = {
   'editor.group.name': ['Group name: Dough, Cream…', 'Назва групи: Тісто, Крем…'],
   'editor.group.label': ['Group', 'Група'],
   'editor.group.remove': ['Remove group heading', 'Прибрати заголовок групи'],
+  'method.part': ['Step {n}', 'Крок {n}'],
   'recipe.group.count': ['Ingredients: {n}', 'Інгредієнтів: {n}'],
   'editor.method.placeholder': ['Step by step, the way you cook it', 'Крок за кроком, як ви це готуєте'],
   'editor.save': ['Save', 'Зберегти'],

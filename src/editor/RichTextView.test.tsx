@@ -200,3 +200,37 @@ describe('pictures', () => {
     expect(root.querySelector('figure')).toBeNull()
   })
 })
+
+describe('a method with pictures is shown step by step', () => {
+  const image = (id: string): DocNode => ({ type: 'image', attrs: { imageId: id } })
+
+  test('some text and the pictures after it make a step; text after a picture starts the next', () => {
+    const root = view(doc(p('Melt the butter'), p('Add flour'), image('a'), image('b'), p('Pour in milk'), image('c'), p('Bake')))
+    expect(root).toHaveClass('kd-rt', 'kd-rt-view', 'kd-rt-parts')
+    // The ruling is under the text only, the pictures lie on clean paper.
+    expect(root).not.toHaveClass('kd-ruled')
+    const parts = [...root.querySelectorAll('.kd-rt-part')]
+    expect(parts.map((part) => part.querySelector('.kd-rt-part-label')?.textContent)).toEqual(['Step 1', 'Step 2', 'Step 3'])
+    expect(parts.map((part) => part.querySelectorAll('.kd-rt-part-text p').length)).toEqual([2, 1, 1])
+    expect(parts.map((part) => part.querySelectorAll('.kd-rt-part-figures figure').length)).toEqual([2, 1, 0])
+    expect(parts[0].querySelector('.kd-rt-part-text')).toHaveClass('kd-ruled')
+    expect(root.querySelector('.kd-rt-part-text figure')).toBeNull()
+  })
+
+  test('pictures before any text are a part without a label and take no number', () => {
+    const root = view(doc(image('a'), p('Melt the butter'), image('b')))
+    const parts = [...root.querySelectorAll('.kd-rt-part')]
+    expect(parts.map((part) => part.querySelector('.kd-rt-part-label')?.textContent)).toEqual([undefined, 'Step 1'])
+  })
+
+  test('in cooking mode the text of a step can still be ticked off', () => {
+    render(<RichTextView doc={doc(p('Melt the butter'), image('a'), p('Bake'))} steps />)
+    expect(screen.getAllByRole('checkbox', { name: 'Step done' })).toHaveLength(2)
+  })
+
+  test('a method without pictures stays one sheet of ruled paper', () => {
+    const root = view(doc(p('Melt the butter'), p('Bake')))
+    expect(root).toHaveClass('kd-ruled')
+    expect(root.querySelector('.kd-rt-part')).toBeNull()
+  })
+})
