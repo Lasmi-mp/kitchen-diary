@@ -487,6 +487,15 @@ test('серце в рядку змісту позначає обране й н�
   expect(findRecipe('deruny')?.favorite).toBe(false);
 });
 
+test('у рядку змісту часу приготування немає', () => {
+  render(<App />);
+  // The samples have cooking times; none of them reaches the contents.
+  expect(SAMPLE_RECIPES.some((recipe) => recipe.minutes)).toBe(true);
+  const list = document.querySelector('.kd-toc') as HTMLElement;
+  expect(list.querySelector('.kd-toc-time')).toBeNull();
+  expect(list).not.toHaveTextContent(/\d\s*(min|h)/i);
+});
+
 test('у рядку змісту оцінки видно лише тоді, коли їх поставлено', () => {
   render(<App />);
   expect(tocRow(/deruny/i)).not.toHaveTextContent(/difficulty|taste/i);

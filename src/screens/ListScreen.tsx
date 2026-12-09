@@ -7,7 +7,7 @@ import { decodeListState, emptyListState, encodeListState, NO_CATEGORY, type Lis
 import { applyFilters } from '../domain/search'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { RatingBadge } from '../ui/Rating'
-import { RecipeView, formatTime } from './RecipeView'
+import { RecipeView } from './RecipeView'
 import { ListFilters, activeFilterCount, hasActiveFilters } from './list/ListFilters'
 import { keyCache, searchRecipes, useCustomProducts } from './list/search-context'
 import { rememberListHref } from './list/last-list'
@@ -279,15 +279,13 @@ function TocRow({ recipe, nameId }: { recipe: Recipe; nameId: string }) {
           {recipe.title}
         </span>
         <span className="kd-toc-dots" aria-hidden="true" />
-        <span className="kd-toc-end">
-          {(recipe.difficulty !== null || recipe.taste !== null) && (
-            <span className="kd-toc-ratings">
-              <RatingBadge kind="difficulty" value={recipe.difficulty} />
-              <RatingBadge kind="taste" value={recipe.taste} />
-            </span>
-          )}
-          <span className="kd-toc-time">{formatTime(recipe.minutes)}</span>
-        </span>
+        {/* No cooking time here: the contents show what the cook thought of the dish */}
+        {(recipe.difficulty !== null || recipe.taste !== null) && (
+          <span className="kd-toc-ratings">
+            <RatingBadge kind="difficulty" value={recipe.difficulty} />
+            <RatingBadge kind="taste" value={recipe.taste} />
+          </span>
+        )}
       </a>
     </li>
   )

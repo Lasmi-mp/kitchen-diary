@@ -188,6 +188,9 @@
   height: 44px;
   /* The icon, not the tap area, starts at the margin of the text */
   margin-left: -11px;
+  /* Beside the first line of the name, however many lines it takes */
+  align-self: flex-start;
+  margin-top: 28px;
 }
 
 .kd-toc-row {
@@ -202,30 +205,24 @@
   text-decoration: none;
 }
 
-/* Ratings and time. On a phone the ratings sit on the free rule above the time,
-   so the name keeps the width; from 600px they stand in one line before the time. */
-.kd-toc-end {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
+/* Stars and likes close the row, on the last line of the name */
 .kd-toc-ratings {
+  flex: none;
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
-  height: 36px;
-  margin-top: -36px;
 }
 
 .kd-toc-row:hover {
   color: var(--kd-accent);
 }
 
+/* A long name is cut with an ellipsis: every recipe takes one line of the contents */
 .kd-toc-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .kd-toc-dots {
@@ -233,10 +230,6 @@
   min-width: 12px;
   border-bottom: 2px dotted var(--kd-text-muted);
   transform: translateY(-7px);
-}
-
-.kd-toc-time {
-  flex: none;
 }
 
 .kd-none {
@@ -251,10 +244,11 @@
 /* The cover thumbnail: a fixed square, so the row never jumps when the picture arrives */
 .kd-toc-thumb {
   flex: none;
-  align-self: flex-end;
+  /* On the first line of the name: a long name wraps under it, not above it */
+  align-self: flex-start;
   width: 36px;
   height: 36px;
-  margin-bottom: 2px;
+  margin-top: -2px;
   object-fit: cover;
   border-radius: var(--kd-radius-s);
   background: var(--kd-surface-2);
@@ -309,21 +303,15 @@
   /* Rows are one rule tall here; the heart keeps to it */
   .kd-toc-heart {
     height: 36px;
+    margin-top: 0;
   }
 
   .kd-toc-dots {
     min-width: 16px;
   }
 
-  .kd-toc-end {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 12px;
-  }
-
   .kd-toc-ratings {
-    height: auto;
-    margin-top: 0;
+    gap: 12px;
   }
 }
 
