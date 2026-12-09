@@ -56,6 +56,15 @@ export function SettingsScreen() {
       <Suspense fallback={<div aria-busy="true" />}>
         <BackupPanel />
       </Suspense>
+      <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-import">
+        <h2 id="kd-settings-import" className="kd-settings-heading">{t('import.title')}</h2>
+        <p className="kd-settings-note">{t('import.entry.note')}</p>
+        <div className="kd-choices">
+          <a className="kd-choice kd-choice-link" href={routeToHash({ name: 'import' })}>
+            {t('import.entry')}
+          </a>
+        </div>
+      </section>
       <section className="kd-settings-group" role="group" aria-labelledby="kd-settings-trash">
         <h2 id="kd-settings-trash" className="kd-settings-heading">{t('trash.title')}</h2>
         <div className="kd-choices">

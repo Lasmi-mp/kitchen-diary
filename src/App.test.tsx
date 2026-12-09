@@ -487,6 +487,17 @@ test('серце в рядку змісту позначає обране й н�
   expect(findRecipe('deruny')?.favorite).toBe(false);
 });
 
+test('імпорт рецепта має постійний вхід: у новому рецепті, в налаштуваннях і в порожньому зошиті', async () => {
+  render(<App />);
+  await go('#/new');
+  expect(screen.getByRole('link', { name: 'Import a recipe' })).toHaveAttribute('href', '#/import');
+  await go('#/settings');
+  expect(screen.getByRole('link', { name: 'Import a recipe' })).toHaveAttribute('href', '#/import');
+  act(() => setLibrary([], SAMPLE_CATEGORIES));
+  await go('#/');
+  expect(screen.getByRole('link', { name: 'Import a recipe' })).toHaveAttribute('href', '#/import');
+});
+
 test('у рядку змісту часу приготування немає', () => {
   render(<App />);
   // The samples have cooking times; none of them reaches the contents.

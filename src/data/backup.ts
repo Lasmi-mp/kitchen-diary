@@ -1,8 +1,8 @@
 import { getLang, t } from '../i18n'
-import type { StringKey } from '../i18n/strings'
+import { STRINGS, type StringKey } from '../i18n/strings'
 import { formatAmountNumber } from '../domain/scale'
 import { readLocal, writeLocal } from '../storage'
-import type { Category, Recipe, Unit } from './model'
+import { UNITS, type Category, type Recipe, type Unit } from './model'
 import {
   BACKUP_LIMITS,
   IMAGE_MIMES,
@@ -15,7 +15,9 @@ import {
   planRecipeImport,
   readKdiary,
   recipeFileName,
+  parseRecipeText,
   recipeToText,
+  type TextVocabulary,
   type ExportImage,
   type ParsedFile,
   type ParsedImage,
@@ -535,4 +537,65 @@ export function recipeText(recipe: Recipe): string {
       return `${formatAmountNumber(amount, locale)} ${t(`unit.${unit}`)}`
     },
   })
+}
+
+// --- a recipe pasted as text -----------------------------------------------------------
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** A matcher for a string of the interface with numbers in it: "{h} h {m} min" → 1, 35. */
+function numbersIn(template: string): (text: string) => number[] | null {
+  const pattern = new RegExp(
+    `^${template
+      .split(/\{[a-z]+\}/)
+      .map((piece) => escapeRegExp(piece.trim()))
+      .join('\\s*(\\d+(?:[.,]\\d+)?)\\s*')}$`,
+    'i',
+  )
+  return (text) => {
+    const match = pattern.exec(text.trim())
+    return match ? match.slice(1).map((n) => Number(n.replace(',', '.'))) : null
+  }
+}
+
+let vocabulary: TextVocabulary | null = null
+
+/** The words of "Share as text" in every language of the app, so a text shared in one language
+    is read whatever language this diary speaks. */
+function textVocabulary(): TextVocabulary {
+  if (vocabulary) return vocabulary
+  const both = (name: StringKey): string[] => [...STRINGS[name]].map((word) => word.toLowerCase())
+  const units: Record<string, Unit> = {}
+  for (const unit of UNITS) for (const word of both(`unit.${unit}` as StringKey)) units[word] = unit
+  const servings = STRINGS['recipe.servings'].map(numbersIn)
+  const hours = STRINGS['time.hour'].map(numbersIn)
+  const mins = STRINGS['time.min'].map(numbersIn)
+  const hourMins = STRINGS['time.hourmin'].map(numbersIn)
+  const first = (readers: ((text: string) => number[] | null)[], text: string): number[] | null => {
+    for (const read of readers) {
+      const found = read(text)
+      if (found) return found
+    }
+    return null
+  }
+  vocabulary = {
+    ingredients: both('recipe.ingredients'),
+    method: both('recipe.method'),
+    units,
+    taste: both('unit.taste'),
+    servings: (text) => first(servings, text)?.[0] ?? null,
+    minutes: (text) => {
+      const hm = first(hourMins, text)
+      if (hm) return hm[0] * 60 + hm[1]
+      const h = first(hours, text)
+      if (h) return h[0] * 60
+      return first(mins, text)?.[0] ?? null
+    },
+  }
+  return vocabulary
+}
+
+/** A pasted recipe link or recipe text as a preview, like a shared file. Stores nothing. */
+export function readPastedRecipe(text: string): { parsed: ParsedFile; from: 'link' | 'text' } {
+  return parseRecipeText(text, textVocabulary())
 }

@@ -195,3 +195,29 @@ progress.kd-file-progress {
   gap: 4px;
   min-width: 0;
 }
+
+/* Pasting a link or the text of a recipe */
+.kd-import-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.kd-import-text {
+  width: 100%;
+  min-height: 132px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--kd-text);
+  background: var(--kd-surface);
+  border: 2px solid var(--kd-border);
+  border-radius: var(--kd-radius-m);
+  resize: vertical;
+}
+
+.kd-import-text:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+  border-color: var(--kd-accent);
+}

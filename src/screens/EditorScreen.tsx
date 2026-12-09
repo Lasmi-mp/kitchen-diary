@@ -659,6 +659,13 @@ export function EditorScreen({ id }: { id?: string }) {
         ← {id ? t('editor.back.recipe') : t('recipe.back')}
       </a>
       <h1 className="kd-visually-hidden">{id ? t('screen.editor.title') : t('nav.new')}</h1>
+      {/* A new recipe may already exist somewhere: the way to bring it in starts here */}
+      {!id && (
+        <p className="kd-editor-import">
+          {t('import.entry.ask')}{' '}
+          <a href={routeToHash({ name: 'import' })}>{t('import.entry')}</a>
+        </p>
+      )}
 
       {offer && (
         <section

@@ -281,6 +281,14 @@
   text-decoration: none;
 }
 
+.kd-empty-import {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--kd-accent);
+}
+
 /* Phone: the button shows only the chosen category, the word "Category" stays for screen readers */
 @media (max-width: 599px) {
   .kd-cat-prefix {

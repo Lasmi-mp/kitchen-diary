@@ -105,7 +105,8 @@ test('a closed share sheet marks nothing; a refused one offers fresh buttons', a
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save a copy of the diary' }))
   })
-  expect(await screen.findByRole('status')).toHaveTextContent('The copy is ready. Choose how to save it.')
+  // The status region is already there with the earlier message: wait for the new one.
+  await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The copy is ready. Choose how to save it.'))
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Share the file' })).toHaveFocus())
   expect(readSetting('lastBackupAt', null)).toBeNull()
   await act(async () => {
@@ -132,7 +133,8 @@ test('restore: a preview with each choice’s numbers first, then exactly the ch
   render(<BackupPanel />)
   await pick(file)
   const preview = await screen.findByRole('region', { name: 'What is in the file' })
-  expect(screen.getByRole('heading', { name: 'What is in the file' })).toHaveFocus()
+  // The focus moves in an effect after the preview is drawn.
+  await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'What is in the file' })).toHaveFocus())
   expect(within(preview).getByText(/A backup copy of a diary/)).toBeInTheDocument()
   expect(within(preview).getByText(/by Kitchen Diary 1\.2\.3/)).toBeInTheDocument()
   expect(within(preview).getByText('Recipes: 4 (in the trash: 1)')).toBeInTheDocument()
@@ -153,7 +155,7 @@ test('restore: a preview with each choice’s numbers first, then exactly the ch
   await act(async () => {
     fireEvent.click(within(preview).getByRole('button', { name: 'Restore' }))
   })
-  expect(await screen.findByRole('heading', { name: 'Restored' })).toHaveFocus()
+  await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'Restored' })).toHaveFocus())
   expect(screen.getByText('Recipes written: 3')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.getByRole('button', { name: 'Restore from a file' })).toHaveFocus()

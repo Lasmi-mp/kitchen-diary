@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
 import { allCategories, newId } from '../data/library'
-import { describeError, openKdiaryFile, peekPendingImport, saveImportedRecipe, setPendingImport } from '../data/backup'
-import { planRecipeImport, type ParsedFile } from '../data/kdiary'
+import { describeError, openKdiaryFile, peekPendingImport, readPastedRecipe, saveImportedRecipe, setPendingImport } from '../data/backup'
+import { RecipeLinkError, planRecipeImport, type ParsedFile } from '../data/kdiary'
 import { getImageGetter, setImageGetter, useImageUrl, type ImageGetter } from '../data/image-url'
 import type { Recipe } from '../data/model'
 import { isEmptyDoc } from '../domain/doc'
@@ -17,14 +17,16 @@ import './recipe.css'
 // Someone else's recipe from a .kdiary file (architecture §8.4): a read-only preview first, then
 // "Save to my diary" (new ids, source "imported"), or "Cancel", which stores nothing.
 //
-// Only the picker for now: opening a file straight from a messenger or file manager needs a
-// file handler / share target in the PWA manifest, which is not part of this release.
+// Two ways in, one for each way of sharing: a file from the picker, or pasted text — a recipe
+// link or the recipe itself as "Share as text" gives it. Opening a file straight from a
+// messenger needs a file handler / share target in the PWA manifest, which is not part of this
+// release.
 // A recipe link (`#/s/…`, SharedScreen) comes here with its recipe already read: `initial`.
 
 type Step =
   | { name: 'pick' }
   | { name: 'reading' }
-  | { name: 'preview'; parsed: ParsedFile }
+  | { name: 'preview'; parsed: ParsedFile; note?: string; pasted?: true }
   | { name: 'saving'; parsed: ParsedFile }
   /** Saved, but some pictures did not decode: said before leaving for the recipe. */
   | { name: 'saved'; id: string; failedImages: number }
@@ -40,6 +42,10 @@ export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: s
   useEffect(() => setPendingImport(null), [])
   const [error, setError] = useState<string | null>(null)
   const [createCategories, setCreateCategories] = useState(true)
+  const [pasted, setPasted] = useState('')
+  const pasteId = useId()
+  // Reading the clipboard is offered only where the browser can do it; pasting by hand always works.
+  const canReadClipboard = typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
   const fileInput = useRef<HTMLInputElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const parsed = step.name === 'preview' || step.name === 'saving' ? step.parsed : null
@@ -69,6 +75,38 @@ export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: s
     } catch (failure) {
       setStep({ name: 'pick' })
       setError(describeError(failure))
+    }
+  }
+
+  /** The pasted text as a recipe: a link in it, or the text itself. */
+  const readText = (text: string) => {
+    setError(null)
+    if (!text.trim()) {
+      setError(t('import.paste.empty'))
+      return
+    }
+    try {
+      const read = readPastedRecipe(text)
+      setCreateCategories(true)
+      setStep({ name: 'preview', parsed: read.parsed, pasted: true, note: t(read.from === 'link' ? 'shared.noPhotos' : 'import.paste.note') })
+    } catch (failure) {
+      setError(failure instanceof RecipeLinkError ? t('import.paste.badLink') : describeError(failure))
+    }
+  }
+
+  const fromClipboard = async () => {
+    setError(null)
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text.trim()) {
+        setError(t('import.paste.clipboardEmpty'))
+        return
+      }
+      setPasted(text)
+      readText(text)
+    } catch {
+      // Refused or unsupported: the field is right there for pasting by hand.
+      setError(t('import.paste.clipboardDenied'))
     }
   }
 
@@ -111,6 +149,12 @@ export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: s
         >
           {parsed ? t('import.pickOther') : t('import.pick')}
         </button>
+        {step.name === 'preview' && step.pasted && (
+          // The text stays in the field, so a slip in it can be mended and shown again.
+          <button type="button" className="kd-choice" onClick={() => setStep({ name: 'pick' })}>
+            {t('import.paste.back')}
+          </button>
+        )}
         <input
           ref={fileInput}
           type="file"
@@ -121,6 +165,32 @@ export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: s
           onChange={(event) => void pick(event.target.files?.[0])}
         />
       </div>
+      {!parsed && step.name !== 'saved' && (
+        <div className="kd-import-paste">
+          <label className="kd-label" htmlFor={pasteId}>
+            {t('import.paste.label')}
+          </label>
+          <p className="kd-file-muted">{t('import.paste.hint')}</p>
+          <textarea
+            id={pasteId}
+            className="kd-import-text"
+            rows={6}
+            value={pasted}
+            disabled={step.name === 'reading'}
+            onChange={(event) => setPasted(event.target.value)}
+          />
+          <div className="kd-choices">
+            <button type="button" className="kd-choice kd-choice-primary" disabled={step.name === 'reading' || !pasted.trim()} onClick={() => readText(pasted)}>
+              {t('import.paste.show')}
+            </button>
+            {canReadClipboard && (
+              <button type="button" className="kd-choice" disabled={step.name === 'reading'} onClick={() => void fromClipboard()}>
+                {t('import.paste.clipboard')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div role="status" aria-live="polite">
         {step.name === 'reading' && <p className="kd-file-text">{t('restore.reading')}</p>}
         {step.name === 'saving' && <p className="kd-file-text">{t('import.saving')}</p>}
@@ -144,6 +214,7 @@ export function ImportScreen({ initial, note }: { initial?: ParsedFile; note?: s
         </p>
       )}
       {parsed && note && parsed === initial && <p className="kd-file-muted">{note}</p>}
+      {step.name === 'preview' && step.note && <p className="kd-file-muted">{step.note}</p>}
       {parsed && (
         <SharedPreview
           parsed={parsed}

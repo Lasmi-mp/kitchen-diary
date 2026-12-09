@@ -45,3 +45,4 @@ export {
   type RecipeLink,
 } from './link'
 export { recipeToText, type RecipeTextLabels, type RecipeTextOptions } from './text'
+export { MAX_PASTED_TEXT, parseRecipeText, type TextVocabulary } from './from-text'

@@ -85,7 +85,7 @@ test('a read-only preview with pictures from the file; saving creates the recipe
     fireEvent.click(screen.getByRole('button', { name: 'Save to my diary' }))
   })
   // jsdom decodes no picture: both are left out, and that is said before leaving.
-  expect(await screen.findByRole('status')).toHaveTextContent('The recipe is saved. Photos that could not be read were left out: 2.')
+  await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The recipe is saved. Photos that could not be read were left out: 2.'))
   const openIt = screen.getByRole('button', { name: 'Open the recipe' })
   await vi.waitFor(() => expect(openIt).toHaveFocus())
   expect(window.location.hash).toBe('#/import')
@@ -191,4 +191,80 @@ test('the preview puts back the picture source it found', async () => {
   unmount()
   expect(getImageGetter()).toBe(original)
   setImageGetter(null)
+})
+
+describe('a recipe pasted as a link or as text', () => {
+  const TEXT = ['Pancakes', 'serves 4 · 30 min', '', 'Ingredients:', '• Milk — 0.5 l', '', 'Batter:', '• Flour — 200 g', '', 'Method:', 'Mix and fry.'].join('\n')
+  const paste = (text: string) => fireEvent.change(screen.getByLabelText('Or paste a link or the text'), { target: { value: text } })
+
+  test('the field stands next to the file button; "Show the recipe" waits for some text', () => {
+    render(<ImportScreen />)
+    expect(screen.getByRole('button', { name: 'Choose a file' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show the recipe' })).toBeDisabled()
+    paste('  ')
+    expect(screen.getByRole('button', { name: 'Show the recipe' })).toBeDisabled()
+  })
+
+  test('pasted text is previewed first, and "Save to my diary" stores it with its groups', async () => {
+    render(<ImportScreen />)
+    paste(TEXT)
+    fireEvent.click(screen.getByRole('button', { name: 'Show the recipe' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Pancakes' })).toBeInTheDocument()
+    expect(screen.getByText(/read from text: check the ingredients and amounts/)).toBeInTheDocument()
+    // Nothing is stored by the preview, and the field is gone while it is shown.
+    expect(allRecipes()).toHaveLength(0)
+    expect(screen.queryByLabelText('Or paste a link or the text')).not.toBeInTheDocument()
+    // Back to the text: it is still in the field, ready to be mended and shown again.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the text' }))
+    expect(screen.getByLabelText('Or paste a link or the text')).toHaveValue(TEXT)
+    fireEvent.click(screen.getByRole('button', { name: 'Show the recipe' }))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save to my diary' }))
+    })
+    await vi.waitFor(() => expect(window.location.hash).toMatch(/^#\/recipe\//))
+    const saved = allRecipes()[0]
+    expect(saved.title).toBe('Pancakes')
+    expect(saved.minutes).toBe(30)
+    expect(saved.source).toMatchObject({ kind: 'imported' })
+    expect(saved.ingredients.map((item) => [item.name, item.amount, item.unit, item.group])).toEqual([
+      ['Milk', 0.5, 'l', undefined],
+      ['Flour', 200, 'g', 'Batter'],
+    ])
+  })
+
+  test('a damaged link is explained and nothing is previewed', () => {
+    render(<ImportScreen />)
+    paste('https://example.test/kitchen-diary/#/s/v1.AAAA')
+    fireEvent.click(screen.getByRole('button', { name: 'Show the recipe' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/link in this text is damaged or cut short/)
+    expect(screen.queryByRole('button', { name: 'Save to my diary' })).not.toBeInTheDocument()
+  })
+
+  test('"Paste from clipboard" reads the clipboard where the browser allows it', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: vi.fn(async () => TEXT) } })
+    try {
+      render(<ImportScreen />)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }))
+      })
+      expect(screen.getByRole('heading', { level: 2, name: 'Pancakes' })).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  test('a refused clipboard says so and leaves the field for pasting by hand', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: vi.fn(async () => Promise.reject(new Error('denied'))) } })
+    try {
+      render(<ImportScreen />)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }))
+      })
+      expect(screen.getByRole('alert')).toHaveTextContent(/did not let the app read the clipboard/)
+      expect(screen.getByLabelText('Or paste a link or the text')).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
 })

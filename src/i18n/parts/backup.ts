@@ -119,8 +119,36 @@ export const BACKUP_STRINGS = {
 
   'import.title': ['Open a shared recipe', 'Відкрити рецепт, яким поділились'],
   'import.intro': [
-    'Choose a .kdiary file someone sent you. You will see the recipe first; nothing is saved until you press “Save to my diary”.',
-    'Оберіть файл .kdiary, який вам надіслали. Спершу ви побачите рецепт; нічого не збережеться, доки ви не натиснете «Зберегти собі».',
+    'Choose the .kdiary file, or paste the link or the text of the recipe. You will see the recipe first; nothing is saved until you press “Save to my diary”.',
+    'Оберіть файл .kdiary або вставте посилання чи текст рецепта. Спершу ви побачите рецепт; нічого не збережеться, доки ви не натиснете «Зберегти собі».',
+  ],
+  'import.entry': ['Import a recipe', 'Імпортувати рецепт'],
+  'import.entry.ask': ['Already have this recipe as a file, a link or text?', 'Рецепт уже є файлом, посиланням чи текстом?'],
+  'import.entry.note': [
+    'A recipe someone sent you as a .kdiary file, a link or plain text.',
+    'Рецепт, який вам надіслали файлом .kdiary, посиланням або звичайним текстом.',
+  ],
+  'import.paste.label': ['Or paste a link or the text', 'Або вставте посилання чи текст'],
+  'import.paste.hint': [
+    'A recipe link, or the recipe as text: the name on the first line, then “Ingredients:” and “Method:”.',
+    'Посилання на рецепт або рецепт текстом: назва в першому рядку, далі «Інгредієнти:» і «Як готувати:».',
+  ],
+  'import.paste.back': ['Back to the text', 'Повернутись до тексту'],
+  'import.paste.show': ['Show the recipe', 'Показати рецепт'],
+  'import.paste.clipboard': ['Paste from clipboard', 'Вставити з буфера'],
+  'import.paste.empty': ['There is no text yet: paste a link or a recipe first.', 'Тексту ще немає: спершу вставте посилання або рецепт.'],
+  'import.paste.clipboardEmpty': ['The clipboard holds no text.', 'У буфері немає тексту.'],
+  'import.paste.clipboardDenied': [
+    'The browser did not let the app read the clipboard. Paste into the field by hand.',
+    'Браузер не дав прочитати буфер. Вставте текст у поле вручну.',
+  ],
+  'import.paste.badLink': [
+    'The link in this text is damaged or cut short: perhaps not all of it was copied. Ask for it again, or for the recipe as a file.',
+    'Посилання в цьому тексті пошкоджене або обрізане: можливо, його скопіювали не повністю. Попросіть його ще раз або рецепт файлом.',
+  ],
+  'import.paste.note': [
+    'This recipe was read from text: check the ingredients and amounts before saving. Photos do not travel in text.',
+    'Цей рецепт прочитано з тексту: перевірте інгредієнти й кількості перед збереженням. Фото текстом не передаються.',
   ],
   'import.pick': ['Choose a file', 'Обрати файл'],
   'import.pickOther': ['Choose another file', 'Обрати інший файл'],

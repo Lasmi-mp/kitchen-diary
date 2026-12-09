@@ -613,3 +613,17 @@
   cursor: progress;
   opacity: 0.7;
 }
+
+/* A new recipe: the way to import a ready one, above the form */
+.kd-editor-import {
+  margin: 0 0 12px;
+  color: var(--kd-text-muted);
+}
+
+.kd-editor-import a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--kd-accent);
+}

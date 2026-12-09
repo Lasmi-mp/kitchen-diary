@@ -138,6 +138,9 @@ export function ListScreen({ query = '' }: { query?: string }) {
         <a className="kd-empty-action" href={routeToHash({ name: 'new' })}>
           + {t('nav.new')}
         </a>
+        <a className="kd-empty-import" href={routeToHash({ name: 'import' })}>
+          {t('import.entry')}
+        </a>
         <WhatsNew open />
       </section>
     )
