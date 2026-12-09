@@ -62,6 +62,30 @@ export function groupHeading(name: string): string | null {
   return match ? match[1].trim() : null
 }
 
+/** How many rows travel together from `index`: an ingredient alone, a group heading with the
+    ingredients under it. */
+export function blockSize(rows: readonly { heading?: true }[], index: number): number {
+  if (!rows[index]?.heading) return 1
+  let size = 1
+  while (index + size < rows.length && !rows[index + size].heading) size++
+  return size
+}
+
+/** Where a block may land, as places among the rows left without it. An ingredient goes anywhere;
+    a group only between groups (the very top, before a heading, the end), so it never cuts
+    another group in two. */
+export function landingSpots(rest: readonly { heading?: true }[], group: boolean): number[] {
+  const spots: number[] = []
+  for (let i = 0; i <= rest.length; i++) if (!group || i === 0 || i === rest.length || rest[i].heading) spots.push(i)
+  return spots
+}
+
+/** The rows with the block of `size` at `from` put at place `spot` among the others. */
+export function moveBlock<T>(rows: readonly T[], from: number, size: number, spot: number): T[] {
+  const rest = [...rows.slice(0, from), ...rows.slice(from + size)]
+  return [...rest.slice(0, spot), ...rows.slice(from, from + size), ...rest.slice(spot)]
+}
+
 type RowLike = { name: string; amount: string; unit: Unit; group?: string; heading?: boolean }
 
 /** The form's rows out of stored ingredients or a draft. Ingredients carry their group on every
@@ -271,6 +295,18 @@ export function EditorScreen({ id }: { id?: string }) {
   const [unlisted, setUnlisted] = useState(false)
   const nameFields = useRef(new Map<number, HTMLDivElement>())
   const amountFields = useRef(new Map<number, HTMLInputElement>())
+  const rowItems = useRef(new Map<number, HTMLLIElement>())
+  const moveHandles = useRef(new Map<number, HTMLButtonElement>())
+  // The row being dragged by its handle and the place it would land in (among the other rows).
+  const [drag, setDrag] = useState<{ key: number; spot: number } | null>(null)
+  const dragY = useRef(0)
+  // The same row, known at once: a quick flick ends before the state above is drawn.
+  const dragging = useRef<number | null>(null)
+  // After a move from the keyboard the handle keeps the focus and the new place is said aloud.
+  const [moved, setMoved] = useState<{ key: number; text: string } | null>(null)
+  useEffect(() => {
+    if (moved) moveHandles.current.get(moved.key)?.focus()
+  }, [moved])
   // The row just added: its name gets the cursor once it is on the page.
   const [focusRow, setFocusRow] = useState<number | null>(null)
   useEffect(() => {
@@ -393,6 +429,62 @@ export function EditorScreen({ id }: { id?: string }) {
       setFocusRow(row.key)
     }
   }
+  /** The block that starts at the row with `key`: where it is, how long, and the rows around it. */
+  const blockAt = (key: number) => {
+    const from = rows.findIndex((row) => row.key === key)
+    const size = blockSize(rows, from)
+    const rest = [...rows.slice(0, from), ...rows.slice(from + size)]
+    return { from, size, rest, spots: landingSpots(rest, rows[from]?.heading === true) }
+  }
+  /** The landing place nearest to the finger: places are the gaps between the other rows. */
+  const spotAt = (key: number, y: number): number => {
+    const { from, size, rest, spots } = blockAt(key)
+    // Over its own rows the block stays where it is: a tap on the handle moves nothing.
+    const first = rowItems.current.get(key)?.getBoundingClientRect()
+    const last = rowItems.current.get(rows[from + size - 1]?.key ?? -1)?.getBoundingClientRect()
+    if (first && last && y >= first.top && y <= last.bottom) return from
+    let best = from
+    let distance = Infinity
+    for (const spot of spots) {
+      const item = rowItems.current.get(rest[Math.min(spot, rest.length - 1)]?.key ?? -1)
+      if (!item) continue
+      const box = item.getBoundingClientRect()
+      const gap = Math.abs(y - (spot < rest.length ? box.top : box.bottom))
+      if (gap < distance) {
+        distance = gap
+        best = spot
+      }
+    }
+    return best
+  }
+  const dropRow = (key: number, spot: number) => {
+    const { from, size } = blockAt(key)
+    if (from >= 0 && spot !== from) update({ rows: moveBlock(rows, from, size, spot) })
+  }
+  /** Arrow up and down on the handle: one place at a time. */
+  const stepRow = (key: number, by: 1 | -1) => {
+    const { from, size, spots } = blockAt(key)
+    const spot = by > 0 ? spots.find((place) => place > from) : [...spots].reverse().find((place) => place < from)
+    if (spot === undefined) return
+    update({ rows: moveBlock(rows, from, size, spot) })
+    setMoved({ key, text: t('editor.row.moved', { n: spot + 1, total: rows.length - size + 1 }) })
+  }
+  // While a row is dragged near the top or the bottom of the screen the page scrolls under it.
+  const spotAtNow = useRef(spotAt)
+  spotAtNow.current = spotAt
+  const dragKey = drag?.key
+  useEffect(() => {
+    if (dragKey === undefined) return
+    const timer = setInterval(() => {
+      const y = dragY.current
+      const step = y < 96 ? -12 : y > window.innerHeight - 150 ? 12 : 0
+      if (step === 0) return
+      window.scrollBy(0, step)
+      const spot = spotAtNow.current(dragKey, y)
+      setDrag((current) => (current && current.spot !== spot ? { ...current, spot } : current))
+    }, 16)
+    return () => clearInterval(timer)
+  }, [dragKey])
   /** A new row at the end or right under another one; the cursor goes into its name. */
   const addRow = (heading = false, afterKey?: number) => {
     const row: Row = { ...emptyRow(nextKey.current++), ...(heading ? { heading: true as const } : {}) }
@@ -556,6 +648,11 @@ export function EditorScreen({ id }: { id?: string }) {
 
   // While the rows are drawn: is there a named group above this row?
   let groupOpen = false
+  // The rows that travel with the dragged one, and the row the landing line is drawn at.
+  const dragged = drag ? blockAt(drag.key) : null
+  const draggedKeys = new Set(dragged ? rows.slice(dragged.from, dragged.from + dragged.size).map((row) => row.key) : [])
+  const dropBefore = dragged && drag && drag.spot < dragged.rest.length ? dragged.rest[drag.spot].key : null
+  const dropAfter = dragged && drag && drag.spot >= dragged.rest.length ? dragged.rest[dragged.rest.length - 1]?.key ?? null : null
   return (
     <form className="kd-editor" onSubmit={submit} noValidate>
       <a className="kd-back" href={backTo}>
@@ -673,9 +770,65 @@ export function EditorScreen({ id }: { id?: string }) {
           {rows.map((row, index) => {
             const heading = row.heading === true
             if (heading) groupOpen = row.name.trim() !== ''
-            const className = heading ? 'kd-row kd-row-group' : groupOpen ? 'kd-row kd-row-in-group' : 'kd-row'
+            const className = [
+              'kd-row',
+              heading ? 'kd-row-group' : groupOpen ? 'kd-row-in-group' : '',
+              draggedKeys.has(row.key) ? 'kd-row-dragging' : '',
+              dropBefore === row.key ? 'kd-row-drop-before' : '',
+              dropAfter === row.key ? 'kd-row-drop-after' : '',
+            ].filter(Boolean).join(' ')
             return (
-            <li key={row.key} className={className}>
+            <li
+              key={row.key}
+              className={className}
+              ref={(node) => {
+                if (node) rowItems.current.set(row.key, node)
+                else rowItems.current.delete(row.key)
+              }}
+            >
+              <button
+                type="button"
+                className="kd-row-move"
+                ref={(node) => {
+                  if (node) moveHandles.current.set(row.key, node)
+                  else moveHandles.current.delete(row.key)
+                }}
+                aria-label={`${t(heading ? 'editor.group.move' : 'editor.row.move')} ${index + 1}`}
+                title={t('editor.row.moveHint')}
+                onPointerDown={(event) => {
+                  if (event.pointerType === 'mouse' && event.button !== 0) return
+                  event.currentTarget.setPointerCapture?.(event.pointerId)
+                  dragY.current = event.clientY
+                  dragging.current = row.key
+                  setDrag({ key: row.key, spot: blockAt(row.key).from })
+                }}
+                onPointerMove={(event) => {
+                  if (dragging.current !== row.key) return
+                  dragY.current = event.clientY
+                  const spot = spotAt(row.key, event.clientY)
+                  if (spot !== drag?.spot) setDrag({ key: row.key, spot })
+                }}
+                onPointerUp={(event) => {
+                  if (dragging.current === row.key) dropRow(row.key, spotAt(row.key, event.clientY))
+                  dragging.current = null
+                  setDrag(null)
+                }}
+                onPointerCancel={() => {
+                  dragging.current = null
+                  setDrag(null)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                  event.preventDefault()
+                  stepRow(row.key, event.key === 'ArrowDown' ? 1 : -1)
+                }}
+              >
+                <svg aria-hidden="true" width="16" height="22" viewBox="0 0 16 22">
+                  <circle cx="4" cy="4" r="2" /><circle cx="12" cy="4" r="2" />
+                  <circle cx="4" cy="11" r="2" /><circle cx="12" cy="11" r="2" />
+                  <circle cx="4" cy="18" r="2" /><circle cx="12" cy="18" r="2" />
+                </svg>
+              </button>
               <div
                 className="kd-row-name"
                 ref={(node) => {
@@ -815,6 +968,7 @@ export function EditorScreen({ id }: { id?: string }) {
             )
           })}
         </ul>
+        <p className="kd-visually-hidden" aria-live="polite">{moved?.text}</p>
         <div className="kd-row-adds">
           <button type="button" className="kd-add" onClick={() => addRow()}>
             + {t('editor.ingredient.add')}

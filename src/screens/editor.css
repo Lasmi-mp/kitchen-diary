@@ -86,14 +86,87 @@
 
 /* Phone: the name takes a line of its own, amount and unit sit under it */
 .kd-row {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 44px;
-  gap: 0 12px;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.4fr) 44px;
+  gap: 0 10px;
   padding: 6px 0 10px;
 }
 
 .kd-row-name {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
+}
+
+.kd-row > .kd-row-amount {
+  grid-column: 2;
+}
+
+/* The handle a row is dragged by: six dots down the left side. Narrow to the eye, 44 px to the finger. */
+.kd-row-move {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kd-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.kd-row-move::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+}
+
+.kd-row-move svg {
+  fill: currentColor;
+}
+
+.kd-row-move:hover,
+.kd-row-move:focus-visible {
+  color: var(--kd-accent);
+}
+
+.kd-row-move:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-row-dragging {
+  opacity: 0.45;
+}
+
+.kd-row-dragging .kd-row-move {
+  cursor: grabbing;
+}
+
+/* Where the dragged row would land: a bold line in the gap */
+.kd-row-drop-before::before,
+.kd-row-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--kd-accent);
+  pointer-events: none;
+}
+
+.kd-row-drop-before::before {
+  top: -2px;
+}
+
+.kd-row-drop-after::after {
+  bottom: -2px;
 }
 
 /* A group heading ("Dough"): the name alone, written like a heading, with air above it */
@@ -108,7 +181,11 @@
 }
 
 .kd-row-group .kd-row-name {
-  grid-column: 1 / 3;
+  grid-column: 2 / 4;
+}
+
+.kd-row-group .kd-row-move {
+  grid-row: 1;
 }
 
 .kd-row-group .kd-input {
@@ -258,16 +335,24 @@
   }
 
   .kd-row {
-    grid-template-columns: minmax(0, 1fr) 96px 140px 44px;
+    grid-template-columns: 24px minmax(0, 1fr) 96px 140px 44px;
     padding: 0;
   }
 
   .kd-row-name {
+    grid-column: 2;
+  }
+
+  .kd-row > .kd-row-amount {
     grid-column: auto;
   }
 
+  .kd-row-move {
+    grid-row: 1;
+  }
+
   .kd-row-group .kd-row-name {
-    grid-column: 1 / 4;
+    grid-column: 2 / 5;
   }
 
   .kd-row-in-group {

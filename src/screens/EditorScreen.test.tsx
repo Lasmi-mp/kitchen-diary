@@ -12,7 +12,7 @@ import {
   setLibrary,
 } from '../data/library'
 import { makeThumbnail } from '../data/image-process'
-import { EditorScreen } from './EditorScreen'
+import { blockSize, EditorScreen, landingSpots, moveBlock } from './EditorScreen'
 
 vi.mock('../data/library', async (original) => ({
   ...(await original<typeof import('../data/library')>()),
@@ -440,5 +440,117 @@ describe('groups of ingredients', () => {
         { name: 'Potato', amount: '600', unit: 'g' },
       ]),
     ).toEqual(['Egg', '[Dough]', 'Flour', '[Filling]', 'Potato'])
+  })
+})
+
+describe('moving ingredients and groups', () => {
+  const rows = () =>
+    [...document.querySelectorAll('.kd-row')].map((row) => {
+      const value = (row.querySelector('.kd-row-name input') as HTMLInputElement).value
+      return row.classList.contains('kd-row-group') ? `[${value}]` : value
+    })
+  const h = { heading: true as const }
+  const i = {}
+
+  test('an ingredient travels alone, a group with everything under it', () => {
+    const list = [i, h, i, i, h, i]
+    expect(blockSize(list, 0)).toBe(1)
+    expect(blockSize(list, 1)).toBe(3)
+    expect(blockSize(list, 2)).toBe(1)
+    expect(blockSize(list, 4)).toBe(2)
+  })
+
+  test('an ingredient may land anywhere, a group only between groups', () => {
+    const rest = [i, h, i, i, h, i]
+    expect(landingSpots(rest, false)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(landingSpots(rest, true)).toEqual([0, 1, 4, 6])
+  })
+
+  test('a block is put at a place among the other rows', () => {
+    expect(moveBlock(['a', 'b', 'c', 'd'], 0, 1, 3)).toEqual(['b', 'c', 'd', 'a'])
+    expect(moveBlock(['a', 'B', 'b1', 'b2', 'C', 'c1'], 1, 3, 3)).toEqual(['a', 'C', 'c1', 'B', 'b1', 'b2'])
+    expect(moveBlock(['a', 'b', 'c'], 2, 1, 0)).toEqual(['c', 'a', 'b'])
+  })
+
+  async function pie() {
+    await saveRecipe({
+      id: 'pie',
+      title: 'Pie',
+      ingredients: [
+        { name: 'Egg', amount: 1, unit: 'pcs' },
+        { name: 'Flour', amount: 500, unit: 'g', group: 'Dough' },
+        { name: 'Salt', amount: 1, unit: 'tsp', group: 'Dough' },
+        { name: 'Potato', amount: 600, unit: 'g', group: 'Filling' },
+      ],
+    })
+    render(<EditorScreen id="pie" />)
+    expect(rows()).toEqual(['Egg', '[Dough]', 'Flour', 'Salt', '[Filling]', 'Potato'])
+  }
+  const arrow = (label: string, key: 'ArrowUp' | 'ArrowDown') => fireEvent.keyDown(screen.getByRole('button', { name: label }), { key })
+  const save = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
+
+  test('arrows on the handle move an ingredient into a group, and the group is saved with it', async () => {
+    await pie()
+    arrow('Move ingredient 1', 'ArrowDown')
+    arrow('Move ingredient 2', 'ArrowDown')
+    expect(rows()).toEqual(['[Dough]', 'Flour', 'Egg', 'Salt', '[Filling]', 'Potato'])
+    // The handle keeps the focus, and the new place is said aloud.
+    expect(screen.getByRole('button', { name: 'Move ingredient 3' })).toHaveFocus()
+    expect(screen.getByText('Moved: place 3 of 6')).toBeInTheDocument()
+
+    await save()
+    expect(allRecipes()[0].ingredients.map((item) => [item.name, item.group])).toEqual([
+      ['Flour', 'Dough'],
+      ['Egg', 'Dough'],
+      ['Salt', 'Dough'],
+      ['Potato', 'Filling'],
+    ])
+  })
+
+  test('an ingredient moved above the first group belongs to no group', async () => {
+    await pie()
+    arrow('Move ingredient 3', 'ArrowUp')
+    expect(rows()).toEqual(['Egg', 'Flour', '[Dough]', 'Salt', '[Filling]', 'Potato'])
+    await save()
+    expect(allRecipes()[0].ingredients.find((item) => item.name === 'Flour')?.group).toBeUndefined()
+  })
+
+  test('a group moves whole and never lands inside another group', async () => {
+    await pie()
+    arrow('Move group 2', 'ArrowDown')
+    expect(rows()).toEqual(['Egg', '[Filling]', 'Potato', '[Dough]', 'Flour', 'Salt'])
+    arrow('Move group 4', 'ArrowDown')
+    expect(rows()).toEqual(['Egg', '[Filling]', 'Potato', '[Dough]', 'Flour', 'Salt'])
+    arrow('Move group 4', 'ArrowUp')
+    arrow('Move group 2', 'ArrowUp')
+    expect(rows()).toEqual(['[Dough]', 'Flour', 'Salt', 'Egg', '[Filling]', 'Potato'])
+  })
+
+  test('a row dragged by its handle lands where it is let go; a tap moves nothing', async () => {
+    await pie()
+    // Every row is 100 px tall, one under another.
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const at = [...document.querySelectorAll('.kd-row')].indexOf(this)
+      return { top: at * 100, bottom: at * 100 + 100, left: 0, right: 300, width: 300, height: 100, x: 0, y: at * 100, toJSON: () => ({}) }
+    })
+    try {
+      const egg = screen.getByRole('button', { name: 'Move ingredient 1' })
+      fireEvent.pointerDown(egg, { clientY: 50, pointerId: 1, button: 0 })
+      fireEvent.pointerUp(egg, { clientY: 60, pointerId: 1 })
+      expect(rows()).toEqual(['Egg', '[Dough]', 'Flour', 'Salt', '[Filling]', 'Potato'])
+
+      fireEvent.pointerDown(egg, { clientY: 50, pointerId: 1, button: 0 })
+      fireEvent.pointerMove(egg, { clientY: 310, pointerId: 1 })
+      expect(document.querySelector('.kd-row-dragging .kd-row-name input')).toHaveValue('Egg')
+      expect(document.querySelector('.kd-row-drop-before .kd-row-name input')).toHaveValue('Salt')
+      fireEvent.pointerUp(egg, { clientY: 310, pointerId: 1 })
+      expect(rows()).toEqual(['[Dough]', 'Flour', 'Egg', 'Salt', '[Filling]', 'Potato'])
+      expect(document.querySelector('.kd-row-dragging, .kd-row-drop-before, .kd-row-drop-after')).toBeNull()
+    } finally {
+      box.mockRestore()
+    }
   })
 })

@@ -526,7 +526,7 @@
 
 /* An ingredient that is not in the product list: the editor asks to settle it */
 .kd-row-state {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
