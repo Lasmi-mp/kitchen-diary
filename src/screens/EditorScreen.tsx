@@ -51,27 +51,39 @@ interface Row {
   name: string
   amount: string
   unit: Unit
+  /** Not an ingredient but the heading of a group ("Dough"): the rows under it, up to the next
+      heading, belong to it. A heading without a name ends the group before it. */
+  heading?: true
 }
 
-/** "Тісто:" — a name that ends with a colon is not an ingredient but the heading of a group:
-    the rows under it, up to the next heading, belong to it. A lone ":" ends a group. */
+/** "Тісто:" typed as a name — a colon at the end asks for a group heading. */
 export function groupHeading(name: string): string | null {
   const match = /^(.*)[:：]$/su.exec(name.trim())
   return match ? match[1].trim() : null
 }
 
-/** Ingredients as the form's rows: a heading row wherever the group changes. */
-function rowsWithHeadings(items: readonly { name: string; amount: string; unit: Unit; group?: string }[]): Row[] {
+type RowLike = { name: string; amount: string; unit: Unit; group?: string; heading?: boolean }
+
+/** The form's rows out of stored ingredients or a draft. Ingredients carry their group on every
+    row (so did the first drafts): a heading row appears wherever the group changes. A draft that
+    already has headings is taken as it is. */
+function rowsWithHeadings(items: readonly RowLike[]): Row[] {
+  const headingOf = (item: RowLike) => (item.heading ? item.name.trim() : groupHeading(item.name))
+  const hasHeadings = items.some((item) => headingOf(item) !== null)
   const rows: Row[] = []
+  const heading = (name: string) => rows.push({ key: rows.length + 1, name, amount: '', unit: 'g', heading: true })
   let current = ''
   for (const item of items) {
-    const group = groupHeading(item.name) === null ? (item.group?.trim() ?? '') : current
-    if (group !== current) {
-      rows.push({ key: rows.length + 1, name: `${group}:`, amount: '', unit: 'g' })
+    const own = headingOf(item)
+    if (own !== null) {
+      heading(own)
+      continue
+    }
+    if (!hasHeadings) {
+      const group = item.group?.trim() ?? ''
+      if (group !== current) heading(group)
       current = group
     }
-    const heading = groupHeading(item.name)
-    if (heading !== null) current = heading
     rows.push({ key: rows.length + 1, name: item.name, amount: item.amount, unit: item.unit })
   }
   return rows
@@ -183,6 +195,7 @@ function formFromDraft(stored: unknown, base: Recipe | undefined, categories: re
           amount: text(row.amount),
           unit: (UNITS as readonly unknown[]).includes(row.unit) ? (row.unit as Unit) : 'g',
           ...(typeof row.group === 'string' && row.group ? { group: row.group } : {}),
+          ...(row.heading === true ? { heading: true } : {}),
         })),
       )
     : []
@@ -257,12 +270,19 @@ export function EditorScreen({ id }: { id?: string }) {
   const [creating, setCreating] = useState<{ key: number; name: string } | null>(null)
   const [unlisted, setUnlisted] = useState(false)
   const nameFields = useRef(new Map<number, HTMLDivElement>())
+  const amountFields = useRef(new Map<number, HTMLInputElement>())
+  // The row just added: its name gets the cursor once it is on the page.
+  const [focusRow, setFocusRow] = useState<number | null>(null)
+  useEffect(() => {
+    if (focusRow === null) return
+    nameFields.current.get(focusRow)?.querySelector('input')?.focus()
+    setFocusRow(null)
+  }, [focusRow])
   const productOf = (name: string) => (name.trim() ? findProduct(name, customProducts) : null)
   /** A row that names something the product list does not know (a group heading is not one). */
-  const isStray = (row: Row) => row.name.trim() !== '' && groupHeading(row.name) === null && !productOf(row.name)
+  const isStray = (row: Row) => !row.heading && row.name.trim() !== '' && !productOf(row.name)
   /** «картоплі», «картопелька» → «картопля»: the name of the product as the list has it. */
   const settleName = (key: number, name: string) => {
-    if (groupHeading(name) !== null) return
     const product = productOf(name)
     if (product && displayName(product, lang) !== name) patchRow(key, { name: displayName(product, lang) })
   }
@@ -363,7 +383,23 @@ export function EditorScreen({ id }: { id?: string }) {
   const { rows } = form
   const patchRow = (key: number, patch: Partial<Row>) =>
     update({ rows: rows.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
-  const addRow = () => update({ rows: [...rows, emptyRow(nextKey.current++)] })
+  /** Typing a name; "Dough:" in an ingredient's field turns the row into a group heading. */
+  const nameRow = (row: Row, name: string) => {
+    const asHeading = row.heading ? null : groupHeading(name)
+    if (asHeading === null) patchRow(row.key, { name })
+    else {
+      patchRow(row.key, { name: asHeading, amount: '', heading: true })
+      // The field is another one now: the cursor stays in it.
+      setFocusRow(row.key)
+    }
+  }
+  /** A new row at the end or right under another one; the cursor goes into its name. */
+  const addRow = (heading = false, afterKey?: number) => {
+    const row: Row = { ...emptyRow(nextKey.current++), ...(heading ? { heading: true as const } : {}) }
+    const at = afterKey === undefined ? -1 : rows.findIndex((other) => other.key === afterKey)
+    update({ rows: at < 0 ? [...rows, row] : [...rows.slice(0, at + 1), row, ...rows.slice(at + 1)] })
+    setFocusRow(row.key)
+  }
   const removeRow = (key: number) => update({ rows: rows.filter((row) => row.key !== key) })
 
   const finish = () => {
@@ -440,8 +476,7 @@ export function EditorScreen({ id }: { id?: string }) {
     const ingredients: Ingredient[] = []
     let group = ''
     for (const row of rows) {
-      const heading = groupHeading(row.name)
-      if (heading !== null) group = heading
+      if (row.heading) group = row.name.trim()
       else if (row.name.trim()) {
         ingredients.push({ name: row.name.trim(), amount: parseNumber(row.amount), unit: row.unit, ...(group ? { group } : {}) })
       }
@@ -519,6 +554,8 @@ export function EditorScreen({ id }: { id?: string }) {
   const when = (ms: number) =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms))
 
+  // While the rows are drawn: is there a named group above this row?
+  let groupOpen = false
   return (
     <form className="kd-editor" onSubmit={submit} noValidate>
       <a className="kd-back" href={backTo}>
@@ -634,9 +671,11 @@ export function EditorScreen({ id }: { id?: string }) {
         <legend className="kd-label">{t('recipe.ingredients')}</legend>
         <ul className="kd-rows">
           {rows.map((row, index) => {
-            const heading = groupHeading(row.name) !== null
+            const heading = row.heading === true
+            if (heading) groupOpen = row.name.trim() !== ''
+            const className = heading ? 'kd-row kd-row-group' : groupOpen ? 'kd-row kd-row-in-group' : 'kd-row'
             return (
-            <li key={row.key} className={heading ? 'kd-row kd-row-group' : 'kd-row'}>
+            <li key={row.key} className={className}>
               <div
                 className="kd-row-name"
                 ref={(node) => {
@@ -644,10 +683,28 @@ export function EditorScreen({ id }: { id?: string }) {
                   else nameFields.current.delete(row.key)
                 }}
               >
+                {heading ? (
+                  <input
+                    className="kd-input"
+                    value={row.name}
+                    onChange={(event) => patchRow(row.key, { name: event.target.value })}
+                    onKeyDown={(event) => {
+                      // Enter goes on to the first ingredient of the group, it does not save the recipe.
+                      if (event.key !== 'Enter') return
+                      event.preventDefault()
+                      addRow(false, row.key)
+                    }}
+                    placeholder={t('editor.group.name')}
+                    aria-label={`${t('editor.group.label')} ${index + 1}`}
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    maxLength={40}
+                  />
+                ) : (
                 <SuggestInput
                   className="kd-input"
                   value={row.name}
-                  onValueChange={(name) => patchRow(row.key, { name })}
+                  onValueChange={(name) => nameRow(row, name)}
                   getSuggestions={(query) => {
                     const names = suggestProducts(query, lang, 8, customProducts).map((product) => displayName(product, lang))
                     // The name as typed already: nothing to suggest.
@@ -655,12 +712,20 @@ export function EditorScreen({ id }: { id?: string }) {
                   }}
                   onPick={(name) => patchRow(row.key, { name })}
                   onBlur={() => settleName(row.key, row.name)}
+                  onKeyDown={(event) => {
+                    // Enter goes on to the amount, it does not save the recipe.
+                    if (event.key !== 'Enter') return
+                    event.preventDefault()
+                    amountFields.current.get(row.key)?.focus()
+                  }}
                   aria-invalid={isStray(row) || undefined}
                   listLabel={t('products.suggestions')}
                   placeholder={t('editor.ingredient.name')}
                   aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
+                  enterKeyHint="next"
                   maxLength={80}
                 />
+                )}
                 {!heading && <button
                   type="button"
                   className="kd-row-pick"
@@ -677,6 +742,17 @@ export function EditorScreen({ id }: { id?: string }) {
               </div>
               {!heading && <input
                 className="kd-input kd-row-amount"
+                ref={(node) => {
+                  if (node) amountFields.current.set(row.key, node)
+                  else amountFields.current.delete(row.key)
+                }}
+                onKeyDown={(event) => {
+                  // Enter starts the next ingredient right under this one.
+                  if (event.key !== 'Enter') return
+                  event.preventDefault()
+                  addRow(false, row.key)
+                }}
+                enterKeyHint="next"
                 inputMode="decimal"
                 value={row.amount}
                 onChange={(event) => patchRow(row.key, { amount: event.target.value })}
@@ -701,11 +777,10 @@ export function EditorScreen({ id }: { id?: string }) {
                 type="button"
                 className="kd-row-remove"
                 onClick={() => removeRow(row.key)}
-                aria-label={`${t('editor.ingredient.remove')} ${index + 1}`}
+                aria-label={`${t(heading ? 'editor.group.remove' : 'editor.ingredient.remove')} ${index + 1}`}
               >
                 ✕
               </button>
-              {heading && <p className="kd-row-state">{t('editor.ingredient.groupRow')}</p>}
               {!heading && row.name.trim() !== '' && creating?.key !== row.key && (() => {
                 const product = productOf(row.name)
                 return product ? (
@@ -740,9 +815,14 @@ export function EditorScreen({ id }: { id?: string }) {
             )
           })}
         </ul>
-        <button type="button" className="kd-add" onClick={addRow}>
-          + {t('editor.ingredient.add')}
-        </button>
+        <div className="kd-row-adds">
+          <button type="button" className="kd-add" onClick={() => addRow()}>
+            + {t('editor.ingredient.add')}
+          </button>
+          <button type="button" className="kd-add kd-add-quiet" onClick={() => addRow(true)}>
+            + {t('editor.group.add')}
+          </button>
+        </div>
         <p className="kd-row-hint">{t('editor.ingredient.groupHint')}</p>
         {unlisted && rows.some(isStray) && (
           <p className="kd-error" role="alert">

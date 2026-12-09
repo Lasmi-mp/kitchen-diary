@@ -334,33 +334,67 @@ describe('ingredient names', () => {
 })
 
 describe('groups of ingredients', () => {
-  const names = () => screen.getAllByRole('combobox', { name: /^Ingredient \d+$/ }).map((field) => (field as HTMLInputElement).value)
+  /** The rows of the form in order: a group heading as "[Dough]", an ingredient by its name. */
+  const rows = () =>
+    [...document.querySelectorAll('.kd-row')].map((row) => {
+      const value = (row.querySelector('.kd-row-name input') as HTMLInputElement).value
+      return row.classList.contains('kd-row-group') ? `[${value}]` : value
+    })
+  const name = (n: number) => screen.getByRole('combobox', { name: `Ingredient ${n}` })
+  const save = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
 
-  test('a name with a colon is the heading of a group; the rows under it belong to it', async () => {
+  test('"+ Group" adds a heading; the rows under it belong to it', async () => {
     render(<EditorScreen />)
     fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Pie' } })
-    const type = (n: number, value: string) => fireEvent.change(screen.getByRole('combobox', { name: `Ingredient ${n}` }), { target: { value } })
-    type(1, 'Egg')
-    for (const [n, value] of [[2, 'Dough:'], [3, 'Flour'], [4, 'Salt'], [5, 'Filling :'], [6, 'Potato']] as const) {
-      fireEvent.click(screen.getByRole('button', { name: '+ Add ingredient' }))
-      type(n, value)
-    }
-    // A heading asks for no amount, no unit and no product, and is not "an unknown product".
+    fireEvent.change(name(1), { target: { value: 'Egg' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Group' }))
+    const heading = screen.getByRole('textbox', { name: 'Group 2' })
+    // The cursor is in the new row, and a heading asks for no amount, unit or product.
+    expect(heading).toHaveFocus()
     expect(screen.queryByLabelText('Amount 2')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Unit 2')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Choose ingredient 2 from the list' })).not.toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Ingredient 2' })).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByLabelText('Amount 3')).toBeInTheDocument()
+    fireEvent.change(heading, { target: { value: 'Dough' } })
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add ingredient' }))
+    expect(name(3)).toHaveFocus()
+    fireEvent.change(name(3), { target: { value: 'Flour' } })
+    expect(rows()).toEqual(['Egg', '[Dough]', 'Flour'])
+    expect(document.querySelectorAll('.kd-row-in-group')).toHaveLength(1)
+
+    await save()
     expect(allRecipes()[0].ingredients.map((item) => [item.name, item.group])).toEqual([
       ['Egg', undefined],
       ['Flour', 'Dough'],
-      ['Salt', 'Dough'],
-      ['Potato', 'Filling'],
     ])
+  })
+
+  test('Enter leads on through the rows instead of saving the recipe', () => {
+    render(<EditorScreen />)
+    fireEvent.change(name(1), { target: { value: 'Flour' } })
+    fireEvent.keyDown(name(1), { key: 'Escape' })
+    fireEvent.keyDown(name(1), { key: 'Enter' })
+    expect(screen.getByLabelText('Amount 1')).toHaveFocus()
+    fireEvent.keyDown(screen.getByLabelText('Amount 1'), { key: 'Enter' })
+    expect(name(2)).toHaveFocus()
+
+    // Enter in a group's name starts its first ingredient right under it.
+    fireEvent.click(screen.getByRole('button', { name: '+ Group' }))
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Group 3' }), { key: 'Enter' })
+    expect(name(4)).toHaveFocus()
+    expect(allRecipes()).toEqual([])
+    expect(location.hash).toBe('#/new')
+  })
+
+  test('a name typed with a colon becomes a group heading', () => {
+    render(<EditorScreen />)
+    fireEvent.change(name(1), { target: { value: 'Dough :' } })
+    expect(rows()).toEqual(['[Dough]'])
+    expect(screen.getByRole('textbox', { name: 'Group 1' })).toHaveFocus()
   })
 
   test('a recipe with groups opens with its headings and is saved back as it was', async () => {
@@ -372,30 +406,39 @@ describe('groups of ingredients', () => {
     ]
     act(() => saveRecipe({ id: 'pie', title: 'Pie', ingredients }))
     render(<EditorScreen id="pie" />)
-    // A lone colon ends the last group: the egg belongs to none.
-    expect(names()).toEqual(['Dough:', 'Flour', 'Salt', 'Filling:', 'Potato', ':', 'Egg'])
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    })
+    // A heading without a name ends the last group: the egg belongs to none.
+    expect(rows()).toEqual(['[Dough]', 'Flour', 'Salt', '[Filling]', 'Potato', '[]', 'Egg'])
+    await save()
     expect(findRecipe('pie')?.ingredients).toEqual(ingredients)
   })
 
-  test('a draft from before headings, with the group on every row, becomes headings', async () => {
+  const restored = async (draftRows: unknown[]) => {
     await act(async () => {
-      await saveDraft(DRAFT_NEW, {
-        form: {
-          title: 'Pie',
-          rows: [
-            { name: 'Flour', amount: '500', unit: 'g', group: 'Dough' },
-            { name: 'Egg', amount: '1', unit: 'pcs' },
-          ],
-        },
-        baseUpdated: null,
-        recipeId: 'draftedId',
-      })
+      await saveDraft(DRAFT_NEW, { form: { title: 'Pie', rows: draftRows }, baseUpdated: null, recipeId: 'draftedId' })
     })
     render(<EditorScreen />)
     fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
-    expect(names()).toEqual(['Dough:', 'Flour', ':', 'Egg'])
+    return rows()
+  }
+
+  test('a draft from before headings, with the group on every row, becomes headings', async () => {
+    expect(
+      await restored([
+        { name: 'Flour', amount: '500', unit: 'g', group: 'Dough' },
+        { name: 'Egg', amount: '1', unit: 'pcs' },
+      ]),
+    ).toEqual(['[Dough]', 'Flour', '[]', 'Egg'])
+  })
+
+  test('a draft with headings comes back as it was left, also one written with colons', async () => {
+    expect(
+      await restored([
+        { name: 'Egg', amount: '1', unit: 'pcs' },
+        { name: 'Dough', amount: '', unit: 'g', heading: true },
+        { name: 'Flour', amount: '500', unit: 'g' },
+        { name: 'Filling:', amount: '', unit: 'g' },
+        { name: 'Potato', amount: '600', unit: 'g' },
+      ]),
+    ).toEqual(['Egg', '[Dough]', 'Flour', '[Filling]', 'Potato'])
   })
 })
