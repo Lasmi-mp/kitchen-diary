@@ -308,6 +308,21 @@ export function EditorScreen({ id }: { id?: string }) {
     if (moved) moveHandles.current.get(moved.key)?.focus()
   }, [moved])
   // The row just added: its name gets the cursor once it is on the page.
+  // While a row is dragged near the top or the bottom of the screen the page scrolls under it.
+  const spotAtNow = useRef<(key: number, y: number) => number>(() => 0)
+  const dragKey = drag?.key
+  useEffect(() => {
+    if (dragKey === undefined) return
+    const timer = setInterval(() => {
+      const y = dragY.current
+      const step = y < 96 ? -12 : y > window.innerHeight - 150 ? 12 : 0
+      if (step === 0) return
+      window.scrollBy(0, step)
+      const spot = spotAtNow.current(dragKey, y)
+      setDrag((current) => (current && current.spot !== spot ? { ...current, spot } : current))
+    }, 16)
+    return () => clearInterval(timer)
+  }, [dragKey])
   const [focusRow, setFocusRow] = useState<number | null>(null)
   useEffect(() => {
     if (focusRow === null) return
@@ -469,22 +484,7 @@ export function EditorScreen({ id }: { id?: string }) {
     update({ rows: moveBlock(rows, from, size, spot) })
     setMoved({ key, text: t('editor.row.moved', { n: spot + 1, total: rows.length - size + 1 }) })
   }
-  // While a row is dragged near the top or the bottom of the screen the page scrolls under it.
-  const spotAtNow = useRef(spotAt)
   spotAtNow.current = spotAt
-  const dragKey = drag?.key
-  useEffect(() => {
-    if (dragKey === undefined) return
-    const timer = setInterval(() => {
-      const y = dragY.current
-      const step = y < 96 ? -12 : y > window.innerHeight - 150 ? 12 : 0
-      if (step === 0) return
-      window.scrollBy(0, step)
-      const spot = spotAtNow.current(dragKey, y)
-      setDrag((current) => (current && current.spot !== spot ? { ...current, spot } : current))
-    }, 16)
-    return () => clearInterval(timer)
-  }, [dragKey])
   /** A new row at the end or right under another one; the cursor goes into its name. */
   const addRow = (heading = false, afterKey?: number) => {
     const row: Row = { ...emptyRow(nextKey.current++), ...(heading ? { heading: true as const } : {}) }
