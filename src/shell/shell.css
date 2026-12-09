@@ -133,10 +133,19 @@
 
 /* Phone: bottom bar */
 @media (max-width: 599px) {
-  /* Scroll reserve: fixed bar (60px tab + 1px border) + 16px gap + 60px round button
-     + 4px for its tilt + 12px air, so the last line can always clear the button */
+  /* The sheet reaches down to the bottom bar: fixed bar (60px tab + 1px border) + 12px of air */
   .kd-shell {
-    padding-bottom: calc(153px + env(safe-area-inset-bottom));
+    padding-bottom: calc(73px + env(safe-area-inset-bottom));
+  }
+
+  /* The round button floats over the bottom of the sheet (it stands 16px above the bar, 60px tall,
+     4px for its tilt). The scroll reserve is inside the sheet, so the last line always clears it. */
+  .kd-content {
+    padding-bottom: 80px;
+  }
+
+  .kd-shell[data-editing] .kd-content {
+    padding-bottom: 28px;
   }
 
   .kd-nav {

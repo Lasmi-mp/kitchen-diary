@@ -293,6 +293,30 @@
   }
 }
 
+/* Phone: the air between recipes is three quarters of a rule (27px), so the rows no longer
+   fall on the 36px ruling of the sheet. Each row draws its own two lines instead: one under
+   the name and one above it. */
+@media (max-width: 599px) {
+  .kd-toc.kd-ruled {
+    background-image: none;
+  }
+
+  .kd-toc-item {
+    background:
+      linear-gradient(var(--kd-border), var(--kd-border)) 0 100% / 100% 1px no-repeat,
+      linear-gradient(var(--kd-border), var(--kd-border)) 0 calc(100% - 36px) / 100% 1px no-repeat;
+  }
+
+  .kd-toc-row {
+    min-height: 63px;
+    padding-top: 27px;
+  }
+
+  .kd-toc-heart {
+    margin-top: 19px;
+  }
+}
+
 @media (min-width: 600px) {
   .kd-toc-row {
     gap: 12px;
