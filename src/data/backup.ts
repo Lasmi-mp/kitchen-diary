@@ -599,3 +599,55 @@ function textVocabulary(): TextVocabulary {
 export function readPastedRecipe(text: string): { parsed: ParsedFile; from: 'link' | 'text' } {
   return parseRecipeText(text, textVocabulary())
 }
+
+// --- photos beside a text or a link -------------------------------------------------------
+
+/** Most photos handed to a share sheet at once: messengers cut longer albums. */
+export const MAX_SHARED_PHOTOS = 10
+
+const SHARE_MIMES = new Set(['image/jpeg', 'image/png'])
+
+/** A messenger shows JPEG and PNG as photos; WebP often arrives as a sticker or a document. */
+async function asPhoto(blob: Blob): Promise<Blob> {
+  if (SHARE_MIMES.has(blob.type)) return blob
+  try {
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')
+    if (!context) return blob
+    // JPEG has no transparency: white paper under the picture.
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(bitmap, 0, 0)
+    bitmap.close?.()
+    const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+    return jpeg ?? blob
+  } catch {
+    // Cannot recode here: the picture goes as it is stored.
+    return blob
+  }
+}
+
+const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
+/**
+ * The photos of a recipe as files for the share sheet, to travel beside its text or link: the
+ * cover first, then the pictures of the method in their order. Pictures that are not on this
+ * device are left out. Stores nothing.
+ */
+export async function recipePhotoFiles(recipe: Recipe): Promise<File[]> {
+  const ids = referencedImageIds(recipe)
+  const ordered = recipe.coverImageId ? [recipe.coverImageId, ...ids.filter((id) => id !== recipe.coverImageId)] : ids
+  const base = recipeFileName(recipe.title).replace(/\.[^.]+$/, '') || 'recipe'
+  const files: File[] = []
+  for (const id of ordered.slice(0, MAX_SHARED_PHOTOS)) {
+    const stored = await getRecipeImage(id)
+    if (!stored) continue
+    const photo = await asPhoto(stored.blob.type ? stored.blob : new Blob([stored.blob], { type: stored.mime }))
+    const extension = EXTENSIONS[photo.type] ?? 'jpg'
+    files.push(new File([photo], `${base}-${files.length + 1}.${extension}`, { type: photo.type || 'image/jpeg' }))
+  }
+  return files
+}

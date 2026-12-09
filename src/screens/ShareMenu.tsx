@@ -8,6 +8,7 @@ import {
   handOverFile,
   readShareAuthor,
   recipeLink,
+  recipePhotoFiles,
   recipeText,
   writeShareAuthor,
   type BuiltFile,
@@ -23,6 +24,11 @@ import './share.css'
 // carries the recipe itself, without photos (copied to the clipboard and offered to the share
 // sheet, else a box to copy from; a recipe too long for a link is sent to the file). The panel opens under the button, in the page's flow, so it never
 // sticks out of a narrow screen; focus moves in, Escape closes it and focus goes back.
+//
+// Photos cannot travel inside a text or a link, but a share sheet can hand them over beside it:
+// where the browser shares files, the recipe's photos go along as an album (they are read when
+// the panel opens, so the tap that shares has nothing to wait for). The text or link is copied
+// first, because some messengers keep only the pictures of such a message.
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
 
@@ -48,6 +54,10 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
   const linkBox = useRef<HTMLTextAreaElement>(null)
   const readyButton = useRef<HTMLButtonElement>(null)
   const handing = useRef(false)
+  // The recipe's photos, ready for the share sheet; empty where files cannot be shared.
+  const [photos, setPhotos] = useState<File[]>([])
+  const [withPhotos, setWithPhotos] = useState(true)
+  const photosId = useId()
   const panelId = useId()
   const titleId = useId()
   const authorId = useId()
@@ -57,6 +67,23 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
   useEffect(() => {
     if (open) firstField.current?.focus()
   }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const nav = navigator as ShareNavigator
+    if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return
+    let alive = true
+    void recipePhotoFiles(recipe)
+      .then((files) => {
+        // Only what this browser's share sheet takes: asked with the files themselves.
+        if (alive && files.length > 0 && nav.canShare?.({ files })) setPhotos(files)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+      setPhotos([])
+    }
+  }, [open, recipe])
 
   // "Tap again": the buttons that need the tap get the focus, so the state is announced.
   useEffect(() => {
@@ -141,6 +168,21 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
     reset()
     const text = recipeText(recipe)
     const nav = navigator as ShareNavigator
+    if (withPhotos && photos.length > 0 && typeof nav.share === 'function' && nav.canShare?.({ title: recipe.title, text, files: photos })) {
+      // Copied first: a messenger that keeps only the pictures still leaves the text to paste.
+      const copied = await navigator.clipboard?.writeText(text).then(
+        () => true,
+        () => false,
+      )
+      try {
+        await nav.share({ title: recipe.title, text, files: photos })
+        setNote({ kind: 'ok', text: t(copied ? 'share.text.sharedPhotosCopied' : 'share.text.sharedPhotos', { n: photos.length }) })
+        return
+      } catch (error) {
+        if (errorName(error) === 'AbortError') return
+        // Refused with the photos: the text alone goes the usual way below.
+      }
+    }
     if (typeof nav.share === 'function' && (nav.canShare?.({ title: recipe.title, text }) ?? true)) {
       try {
         await nav.share({ title: recipe.title, text })
@@ -185,6 +227,21 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
       // No clipboard (an older browser, a page without permission).
     }
     const nav = navigator as ShareNavigator
+    // With photos the link goes as the text of the message: targets that take files drop `url`.
+    if (withPhotos && photos.length > 0 && typeof nav.share === 'function' && nav.canShare?.({ title: recipe.title, text: url, files: photos })) {
+      try {
+        await nav.share({ title: recipe.title, text: url, files: photos })
+        setNote({ kind: 'ok', text: t(copied ? 'share.link.sharedPhotosCopied' : 'share.link.sharedPhotos', { n: photos.length }) })
+        return
+      } catch (error) {
+        if (errorName(error) === 'AbortError' && !copied) return
+        // Closed or refused with the photos: the link alone goes the usual way below.
+        if (errorName(error) === 'AbortError') {
+          setNote({ kind: 'ok', text: t('share.link.copied') })
+          return
+        }
+      }
+    }
     if (typeof nav.share === 'function' && (nav.canShare?.({ title: recipe.title, url }) ?? true)) {
       try {
         await nav.share({ title: recipe.title, url })
@@ -288,6 +345,17 @@ export function ShareMenu({ recipe }: { recipe: Recipe }) {
               </div>
             )}
           </section>
+
+          {/* For the two ways below: the file above carries its photos inside */}
+          {photos.length > 0 && (
+            <div className="kd-share-way">
+              <label className="kd-file-check" htmlFor={photosId}>
+                <input id={photosId} type="checkbox" checked={withPhotos} onChange={(event) => setWithPhotos(event.target.checked)} />
+                <span>{t('share.photos', { n: photos.length })}</span>
+              </label>
+              <p className="kd-file-muted">{t('share.photos.note')}</p>
+            </div>
+          )}
 
           <section className="kd-share-way" aria-labelledby={`${titleId}-text`}>
             <h3 id={`${titleId}-text`} className="kd-settings-heading">

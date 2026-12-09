@@ -18,6 +18,21 @@ export const SHARE_STRINGS = {
   'share.file.share': ['Share the file', 'Поділитися файлом'],
   'share.file.download': ['Download the file', 'Завантажити файл'],
   'share.file.error': ['The file could not be made. {reason}', 'Файл не вдалося зробити. {reason}'],
+  'share.photos': ['Send the photos along with a text or a link: {n}', 'Надсилати фото разом із текстом чи посиланням: {n}'],
+  'share.photos.note': [
+    'The photos go beside the message, as pictures in the chat. Whoever saves the recipe from a text or a link gets it without photos: for that, send the file.',
+    'Фото підуть поруч із повідомленням, як картинки в чаті. Хто збереже рецепт із тексту чи посилання, отримає його без фото: для цього надішліть файл.',
+  ],
+  'share.text.sharedPhotos': ['The text and the photos ({n}) were handed over.', 'Текст і фото ({n}) передано.'],
+  'share.text.sharedPhotosCopied': [
+    'The text and the photos ({n}) were handed over. The text is also copied: paste it if only the photos arrived.',
+    'Текст і фото ({n}) передано. Текст також скопійовано: вставте його, якщо дійшли лише фото.',
+  ],
+  'share.link.sharedPhotos': ['The link and the photos ({n}) were handed over.', 'Посилання й фото ({n}) передано.'],
+  'share.link.sharedPhotosCopied': [
+    'The link and the photos ({n}) were handed over. The link is also copied: paste it if only the photos arrived.',
+    'Посилання й фото ({n}) передано. Посилання також скопійовано: вставте його, якщо дійшли лише фото.',
+  ],
   'share.text': ['As text', 'Текстом'],
   'share.text.send': ['Send as text', 'Надіслати текстом'],
   'share.text.shared': ['The text was handed over.', 'Текст передано.'],
