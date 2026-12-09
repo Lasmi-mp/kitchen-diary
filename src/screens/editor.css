@@ -96,6 +96,24 @@
   grid-column: 1 / -1;
 }
 
+/* A group heading ("Dough:"): the name alone, written like a heading */
+.kd-row-group .kd-row-name {
+  grid-column: 1 / 3;
+}
+
+.kd-row-group .kd-input {
+  font-family: var(--kd-font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+}
+
+.kd-row-hint {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--kd-text-muted);
+}
+
 .kd-row-unit {
   cursor: pointer;
 }
@@ -209,6 +227,10 @@
 
   .kd-row-name {
     grid-column: auto;
+  }
+
+  .kd-row-group .kd-row-name {
+    grid-column: 1 / 4;
   }
 
   .kd-add {

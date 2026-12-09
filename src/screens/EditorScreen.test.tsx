@@ -332,3 +332,70 @@ describe('ingredient names', () => {
     expect(within(screen.getByRole('listbox', { name: 'Продукти зі словника' })).getAllByRole('option')[0]).toHaveTextContent('Яйце')
   })
 })
+
+describe('groups of ingredients', () => {
+  const names = () => screen.getAllByRole('combobox', { name: /^Ingredient \d+$/ }).map((field) => (field as HTMLInputElement).value)
+
+  test('a name with a colon is the heading of a group; the rows under it belong to it', async () => {
+    render(<EditorScreen />)
+    fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Pie' } })
+    const type = (n: number, value: string) => fireEvent.change(screen.getByRole('combobox', { name: `Ingredient ${n}` }), { target: { value } })
+    type(1, 'Egg')
+    for (const [n, value] of [[2, 'Dough:'], [3, 'Flour'], [4, 'Salt'], [5, 'Filling :'], [6, 'Potato']] as const) {
+      fireEvent.click(screen.getByRole('button', { name: '+ Add ingredient' }))
+      type(n, value)
+    }
+    // A heading asks for no amount, no unit and no product, and is not "an unknown product".
+    expect(screen.queryByLabelText('Amount 2')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Unit 2')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Choose ingredient 2 from the list' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Ingredient 2' })).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Amount 3')).toBeInTheDocument()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
+    expect(allRecipes()[0].ingredients.map((item) => [item.name, item.group])).toEqual([
+      ['Egg', undefined],
+      ['Flour', 'Dough'],
+      ['Salt', 'Dough'],
+      ['Potato', 'Filling'],
+    ])
+  })
+
+  test('a recipe with groups opens with its headings and is saved back as it was', async () => {
+    const ingredients = [
+      { name: 'Flour', amount: 500, unit: 'g' as const, group: 'Dough' },
+      { name: 'Salt', amount: 1, unit: 'tsp' as const, group: 'Dough' },
+      { name: 'Potato', amount: 600, unit: 'g' as const, group: 'Filling' },
+      { name: 'Egg', amount: 1, unit: 'pcs' as const },
+    ]
+    act(() => saveRecipe({ id: 'pie', title: 'Pie', ingredients }))
+    render(<EditorScreen id="pie" />)
+    // A lone colon ends the last group: the egg belongs to none.
+    expect(names()).toEqual(['Dough:', 'Flour', 'Salt', 'Filling:', 'Potato', ':', 'Egg'])
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
+    expect(findRecipe('pie')?.ingredients).toEqual(ingredients)
+  })
+
+  test('a draft from before headings, with the group on every row, becomes headings', async () => {
+    await act(async () => {
+      await saveDraft(DRAFT_NEW, {
+        form: {
+          title: 'Pie',
+          rows: [
+            { name: 'Flour', amount: '500', unit: 'g', group: 'Dough' },
+            { name: 'Egg', amount: '1', unit: 'pcs' },
+          ],
+        },
+        baseUpdated: null,
+        recipeId: 'draftedId',
+      })
+    })
+    render(<EditorScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    expect(names()).toEqual(['Dough:', 'Flour', ':', 'Egg'])
+  })
+})

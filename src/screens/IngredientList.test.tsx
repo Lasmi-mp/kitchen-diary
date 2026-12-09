@@ -111,3 +111,45 @@ describe('IngredientList', () => {
     expect((screen.getByLabelText('Кількість: Egg') as HTMLInputElement).value).toBe('1,5')
   })
 })
+
+describe('groups of ingredients', () => {
+  function grouped(): Recipe {
+    const made = normalizeRecipe({
+      id: 'r2',
+      title: 'Pie',
+      ingredients: [
+        { name: 'Egg', amount: 1, unit: 'pcs' },
+        { name: 'Flour', amount: 500, unit: 'g', group: 'Dough' },
+        { name: 'Salt', amount: 1, unit: 'tsp', group: 'Dough' },
+        { name: 'Potato', amount: 600, unit: 'g', group: 'Filling' },
+      ],
+    })
+    if (!made) throw new Error('the test recipe is invalid')
+    return made
+  }
+
+  it('a group folds away and back by its heading; the others stay', () => {
+    render(<IngredientList recipe={grouped()} heading={(label) => <h2>{label}</h2>} />)
+    const dough = screen.getByRole('button', { name: /^Dough/ })
+    expect(dough).toHaveAttribute('aria-expanded', 'true')
+    expect(dough).toHaveTextContent('2')
+    expect(screen.getByText('Flour')).toBeVisible()
+
+    // A ticked ingredient stays ticked while its group is folded.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Flour' }))
+    fireEvent.click(dough)
+    expect(dough).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Flour')).not.toBeVisible()
+    expect(screen.getByText('Potato')).toBeVisible()
+    expect(screen.getByText('Egg')).toBeVisible()
+
+    fireEvent.click(dough)
+    expect(screen.getByText('Flour')).toBeVisible()
+    expect(screen.getByRole('checkbox', { name: 'Flour' })).toBeChecked()
+  })
+
+  it('a recipe without groups has no headings to press', () => {
+    show()
+    expect(screen.queryByRole('button', { expanded: true })).not.toBeInTheDocument()
+  })
+})

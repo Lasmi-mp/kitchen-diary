@@ -51,8 +51,30 @@ interface Row {
   name: string
   amount: string
   unit: Unit
-  /** Not shown by the form yet, but kept: an edit must not drop it. */
-  group?: string
+}
+
+/** "Тісто:" — a name that ends with a colon is not an ingredient but the heading of a group:
+    the rows under it, up to the next heading, belong to it. A lone ":" ends a group. */
+export function groupHeading(name: string): string | null {
+  const match = /^(.*)[:：]$/su.exec(name.trim())
+  return match ? match[1].trim() : null
+}
+
+/** Ingredients as the form's rows: a heading row wherever the group changes. */
+function rowsWithHeadings(items: readonly { name: string; amount: string; unit: Unit; group?: string }[]): Row[] {
+  const rows: Row[] = []
+  let current = ''
+  for (const item of items) {
+    const group = groupHeading(item.name) === null ? (item.group?.trim() ?? '') : current
+    if (group !== current) {
+      rows.push({ key: rows.length + 1, name: `${group}:`, amount: '', unit: 'g' })
+      current = group
+    }
+    const heading = groupHeading(item.name)
+    if (heading !== null) current = heading
+    rows.push({ key: rows.length + 1, name: item.name, amount: item.amount, unit: item.unit })
+  }
+  return rows
 }
 
 /** Everything the form holds; this is also what a draft keeps. */
@@ -96,13 +118,14 @@ function formFromRecipe(recipe: Recipe | undefined): FormState {
     taste: recipe?.taste ?? null,
     rows:
       recipe && recipe.ingredients.length > 0
-        ? recipe.ingredients.map((item, index) => ({
-            key: index + 1,
-            name: item.name,
-            amount: item.amount === null ? '' : String(item.amount),
-            unit: item.unit,
-            ...(item.group ? { group: item.group } : {}),
-          }))
+        ? rowsWithHeadings(
+            recipe.ingredients.map((item) => ({
+              name: item.name,
+              amount: item.amount === null ? '' : String(item.amount),
+              unit: item.unit,
+              ...(item.group ? { group: item.group } : {}),
+            })),
+          )
         : [emptyRow(1)],
   }
 }
@@ -153,13 +176,15 @@ function formFromDraft(stored: unknown, base: Recipe | undefined, categories: re
   if (!isObject(content)) return null
   const has = (key: string) => key in content
   const rows = Array.isArray(content.rows)
-    ? content.rows.filter(isObject).map((row, index) => ({
-        key: index + 1,
-        name: text(row.name),
-        amount: text(row.amount),
-        unit: (UNITS as readonly unknown[]).includes(row.unit) ? (row.unit as Unit) : 'g',
-        ...(typeof row.group === 'string' && row.group ? { group: row.group } : {}),
-      }))
+    ? // A draft from before group headings kept the group on every row: it becomes headings.
+      rowsWithHeadings(
+        content.rows.filter(isObject).map((row) => ({
+          name: text(row.name),
+          amount: text(row.amount),
+          unit: (UNITS as readonly unknown[]).includes(row.unit) ? (row.unit as Unit) : 'g',
+          ...(typeof row.group === 'string' && row.group ? { group: row.group } : {}),
+        })),
+      )
     : []
   return {
     title: text(content.title),
@@ -233,8 +258,11 @@ export function EditorScreen({ id }: { id?: string }) {
   const [unlisted, setUnlisted] = useState(false)
   const nameFields = useRef(new Map<number, HTMLDivElement>())
   const productOf = (name: string) => (name.trim() ? findProduct(name, customProducts) : null)
+  /** A row that names something the product list does not know (a group heading is not one). */
+  const isStray = (row: Row) => row.name.trim() !== '' && groupHeading(row.name) === null && !productOf(row.name)
   /** «картоплі», «картопелька» → «картопля»: the name of the product as the list has it. */
   const settleName = (key: number, name: string) => {
+    if (groupHeading(name) !== null) return
     const product = productOf(name)
     if (product && displayName(product, lang) !== name) patchRow(key, { name: displayName(product, lang) })
   }
@@ -402,21 +430,22 @@ export function EditorScreen({ id }: { id?: string }) {
       titleRef.current?.focus()
       return
     }
-    const stray = rows.find((row) => row.name.trim() && !productOf(row.name))
+    const stray = rows.find(isStray)
     if (stray) {
       setUnlisted(true)
       nameFields.current.get(stray.key)?.querySelector('input')?.focus()
       return
     }
     setUnlisted(false)
-    const ingredients: Ingredient[] = rows
-      .filter((row) => row.name.trim())
-      .map((row) => ({
-        name: row.name.trim(),
-        amount: parseNumber(row.amount),
-        unit: row.unit,
-        ...(row.group ? { group: row.group } : {}),
-      }))
+    const ingredients: Ingredient[] = []
+    let group = ''
+    for (const row of rows) {
+      const heading = groupHeading(row.name)
+      if (heading !== null) group = heading
+      else if (row.name.trim()) {
+        ingredients.push({ name: row.name.trim(), amount: parseNumber(row.amount), unit: row.unit, ...(group ? { group } : {}) })
+      }
+    }
     setSaveFailed(false)
     // Every id the recipe had stays unless it was toggled off here, also ids of categories this
     // device does not know yet (a recipe from sync or a backup can arrive before its category).
@@ -604,8 +633,10 @@ export function EditorScreen({ id }: { id?: string }) {
       <fieldset className="kd-fieldset">
         <legend className="kd-label">{t('recipe.ingredients')}</legend>
         <ul className="kd-rows">
-          {rows.map((row, index) => (
-            <li key={row.key} className="kd-row">
+          {rows.map((row, index) => {
+            const heading = groupHeading(row.name) !== null
+            return (
+            <li key={row.key} className={heading ? 'kd-row kd-row-group' : 'kd-row'}>
               <div
                 className="kd-row-name"
                 ref={(node) => {
@@ -624,13 +655,13 @@ export function EditorScreen({ id }: { id?: string }) {
                   }}
                   onPick={(name) => patchRow(row.key, { name })}
                   onBlur={() => settleName(row.key, row.name)}
-                  aria-invalid={(row.name.trim() !== '' && !productOf(row.name)) || undefined}
+                  aria-invalid={isStray(row) || undefined}
                   listLabel={t('products.suggestions')}
                   placeholder={t('editor.ingredient.name')}
                   aria-label={`${t('editor.ingredient.name')} ${index + 1}`}
                   maxLength={80}
                 />
-                <button
+                {!heading && <button
                   type="button"
                   className="kd-row-pick"
                   ref={(node) => {
@@ -642,9 +673,9 @@ export function EditorScreen({ id }: { id?: string }) {
                   onClick={() => setPicking(row.key)}
                 >
                   {t('products.pick')}
-                </button>
+                </button>}
               </div>
-              <input
+              {!heading && <input
                 className="kd-input kd-row-amount"
                 inputMode="decimal"
                 value={row.amount}
@@ -653,8 +684,8 @@ export function EditorScreen({ id }: { id?: string }) {
                 aria-label={`${t('editor.ingredient.amount')} ${index + 1}`}
                 autoComplete="off"
                 maxLength={7}
-              />
-              <select
+              />}
+              {!heading && <select
                 className="kd-input kd-row-unit"
                 value={row.unit}
                 onChange={(event) => patchRow(row.key, { unit: event.target.value as Unit })}
@@ -665,7 +696,7 @@ export function EditorScreen({ id }: { id?: string }) {
                     {t(`unit.${unit}` as StringKey)}
                   </option>
                 ))}
-              </select>
+              </select>}
               <button
                 type="button"
                 className="kd-row-remove"
@@ -674,7 +705,8 @@ export function EditorScreen({ id }: { id?: string }) {
               >
                 ✕
               </button>
-              {row.name.trim() !== '' && creating?.key !== row.key && (() => {
+              {heading && <p className="kd-row-state">{t('editor.ingredient.groupRow')}</p>}
+              {!heading && row.name.trim() !== '' && creating?.key !== row.key && (() => {
                 const product = productOf(row.name)
                 return product ? (
                   <p className="kd-row-state">
@@ -705,12 +737,14 @@ export function EditorScreen({ id }: { id?: string }) {
                 </div>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
         <button type="button" className="kd-add" onClick={addRow}>
           + {t('editor.ingredient.add')}
         </button>
-        {unlisted && rows.some((row) => row.name.trim() && !productOf(row.name)) && (
+        <p className="kd-row-hint">{t('editor.ingredient.groupHint')}</p>
+        {unlisted && rows.some(isStray) && (
           <p className="kd-error" role="alert">
             {t('editor.ingredient.block')}
           </p>

@@ -131,13 +131,80 @@
   white-space: nowrap;
 }
 
+/* The heading of a group ("Dough") folds its ingredients away and back. One ruled line high;
+   the tap area reaches 44 px. */
 .kd-ingredient-group {
+  position: relative;
+  width: 100%;
   margin: 0;
+  padding: 0;
   min-height: 36px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--kd-font-heading);
+  font-size: 1.5625rem;
   font-weight: 700;
+  line-height: 1;
+  text-align: left;
   color: var(--kd-accent);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--kd-border);
+  cursor: pointer;
+}
+
+.kd-ingredient-group::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.kd-ingredient-group:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+}
+
+.kd-ingredient-group-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-ingredient-group-count {
+  font-family: var(--kd-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--kd-text-muted);
+}
+
+.kd-ingredient-group-mark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+}
+
+.kd-ingredient-group[aria-expanded='false'] .kd-ingredient-group-mark {
+  transform: none;
+}
+
+.kd-ingredients[hidden] {
+  display: none;
+}
+
+/* On paper every group is open and nothing looks like a button */
+@media print {
+  .kd-ingredients[hidden] {
+    display: block;
+  }
+
+  .kd-ingredient-group-mark,
+  .kd-ingredient-group-count {
+    display: none;
+  }
 }
 
 .kd-scale-head {

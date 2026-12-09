@@ -47,6 +47,14 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
   const lang = useLang()
   const locale = lang === 'uk' ? 'uk-UA' : 'en-GB'
   const [scaling, setScaling] = useState(false)
+  // Groups the cook has folded away ("Dough" is done, "Cream" is next); nothing of it is saved.
+  const [folded, setFolded] = useState<ReadonlySet<number>>(new Set())
+  const toggleGroup = (index: number) =>
+    setFolded((current) => {
+      const next = new Set(current)
+      if (!next.delete(index)) next.add(index)
+      return next
+    })
   const [factor, setFactor] = useState(1)
   // The field being typed in keeps its own text, so "1," is not rewritten under the fingers.
   const [typing, setTyping] = useState<{ field: number | typeof SERVINGS; text: string } | null>(null)
@@ -173,8 +181,23 @@ export function IngredientList({ recipe, heading }: { recipe: Recipe; heading: (
       )}
       {groupsOf(scaled).map((group, groupIndex) => (
         <div key={groupIndex}>
-          {group.name && <p className="kd-ingredient-group">{group.name}</p>}
-          <ul className="kd-ingredients kd-ruled">
+          {group.name && (
+            <button
+              type="button"
+              className="kd-ingredient-group"
+              aria-expanded={!folded.has(groupIndex)}
+              onClick={() => toggleGroup(groupIndex)}
+            >
+              <span className="kd-ingredient-group-name">{group.name}</span>
+              <span className="kd-ingredient-group-count" aria-label={t('recipe.group.count', { n: group.items.length })}>
+                {group.items.length}
+              </span>
+              <svg className="kd-ingredient-group-mark" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+                <path d="M5 8l5 5 5-5" />
+              </svg>
+            </button>
+          )}
+          <ul className="kd-ingredients kd-ruled" hidden={group.name !== '' && folded.has(groupIndex)}>
             {group.items.map((item) => (
               <li key={item.index} className="kd-ingredient">
                 <label className="kd-ingredient-check">
