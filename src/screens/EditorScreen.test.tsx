@@ -373,6 +373,41 @@ describe('groups of ingredients', () => {
     ])
   })
 
+  test('the button under a group adds to that very group, also when others follow', async () => {
+    const ingredients = [
+      { name: 'Salt', amount: 1, unit: 'tsp' as const },
+      { name: 'Flour', amount: 500, unit: 'g' as const, group: 'Dough' },
+      { name: 'Potato', amount: 600, unit: 'g' as const, group: 'Filling' },
+    ]
+    act(() => saveRecipe({ id: 'pie', title: 'Pie', ingredients }))
+    render(<EditorScreen id="pie" />)
+    // One button per group, none for the ingredient outside of them.
+    expect(screen.getAllByRole('button', { name: /Add to/ })).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add to “Dough”' }))
+    expect(rows()).toEqual(['Salt', '[Dough]', 'Flour', '', '[Filling]', 'Potato'])
+    expect(name(4)).toHaveFocus()
+    fireEvent.change(name(4), { target: { value: 'Egg' } })
+
+    await save()
+    expect(findRecipe('pie')?.ingredients.map((item) => [item.name, item.group])).toEqual([
+      ['Salt', undefined],
+      ['Flour', 'Dough'],
+      ['Egg', 'Dough'],
+      ['Potato', 'Filling'],
+    ])
+  })
+
+  test('a group still empty has its button; a heading without a name has none', () => {
+    render(<EditorScreen />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Group' }))
+    expect(screen.queryByRole('button', { name: /Add to/ })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Group 2' }), { target: { value: 'Cream' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add to “Cream”' }))
+    expect(rows()).toEqual(['', '[Cream]', ''])
+    expect(name(3)).toHaveFocus()
+  })
+
   test('Enter leads on through the rows instead of saving the recipe', () => {
     render(<EditorScreen />)
     fireEvent.change(name(1), { target: { value: 'Flour' } })

@@ -203,17 +203,45 @@
 }
 
 /* The ingredients of a group stand a step in, joined by a line down the side */
-.kd-row-in-group {
+.kd-row-in-group,
+.kd-group-add {
   margin-left: 4px;
   padding-left: 12px;
   border-left: 3px solid var(--kd-surface-2);
+}
+
+/* Under the last row of a group: a small button that adds to this very group */
+.kd-group-add-button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--kd-accent);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kd-radius-m);
+  cursor: pointer;
+}
+
+.kd-group-add-button:hover {
+  background: var(--kd-surface-2);
+}
+
+.kd-group-add-button:focus-visible {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: -2px;
 }
 
 .kd-row-adds {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 12px;
 }
 
 .kd-add.kd-add-quiet {
@@ -357,10 +385,6 @@
 
   .kd-row-in-group {
     padding-left: 12px;
-  }
-
-  .kd-row-adds {
-    margin-top: 12px;
   }
 
   .kd-row-adds .kd-add {

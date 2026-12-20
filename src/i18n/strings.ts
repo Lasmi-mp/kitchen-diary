@@ -56,6 +56,7 @@ export const STRINGS = {
   'editor.row.moveHint': ['Drag to move, or use the up and down arrows', 'Перетягніть, щоб перемістити, або натискайте стрілки вгору й униз'],
   'editor.row.moved': ['Moved: place {n} of {total}', 'Переміщено: місце {n} з {total}'],
   'editor.group.add': ['Group', 'Група'],
+  'editor.group.addTo': ['Add to “{name}”', 'Додати в «{name}»'],
   'editor.group.name': ['Group name: Dough, Cream…', 'Назва групи: Тісто, Крем…'],
   'editor.group.label': ['Group', 'Група'],
   'editor.group.remove': ['Remove group heading', 'Прибрати заголовок групи'],

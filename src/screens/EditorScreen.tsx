@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { t, useLang } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import { EMPTY_DOC } from '../domain/doc'
@@ -647,7 +647,7 @@ export function EditorScreen({ id }: { id?: string }) {
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms))
 
   // While the rows are drawn: is there a named group above this row?
-  let groupOpen = false
+  let groupName = ''
   // The rows that travel with the dragged one, and the row the landing line is drawn at.
   const dragged = drag ? blockAt(drag.key) : null
   const draggedKeys = new Set(dragged ? rows.slice(dragged.from, dragged.from + dragged.size).map((row) => row.key) : [])
@@ -776,17 +776,19 @@ export function EditorScreen({ id }: { id?: string }) {
         <ul className="kd-rows">
           {rows.map((row, index) => {
             const heading = row.heading === true
-            if (heading) groupOpen = row.name.trim() !== ''
+            if (heading) groupName = row.name.trim()
+            // The last row of a named group is followed by the button that adds to this very group.
+            const closesGroup = groupName !== '' && (index === rows.length - 1 || rows[index + 1].heading === true)
             const className = [
               'kd-row',
-              heading ? 'kd-row-group' : groupOpen ? 'kd-row-in-group' : '',
+              heading ? 'kd-row-group' : groupName ? 'kd-row-in-group' : '',
               draggedKeys.has(row.key) ? 'kd-row-dragging' : '',
               dropBefore === row.key ? 'kd-row-drop-before' : '',
               dropAfter === row.key ? 'kd-row-drop-after' : '',
             ].filter(Boolean).join(' ')
             return (
+            <Fragment key={row.key}>
             <li
-              key={row.key}
               className={className}
               ref={(node) => {
                 if (node) rowItems.current.set(row.key, node)
@@ -972,6 +974,14 @@ export function EditorScreen({ id }: { id?: string }) {
                 </div>
               )}
             </li>
+            {closesGroup && (
+              <li className="kd-group-add">
+                <button type="button" className="kd-group-add-button" onClick={() => addRow(false, row.key)}>
+                  + {t('editor.group.addTo', { name: groupName })}
+                </button>
+              </li>
+            )}
+            </Fragment>
             )
           })}
         </ul>
